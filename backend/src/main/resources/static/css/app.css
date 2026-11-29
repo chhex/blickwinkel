@@ -331,3 +331,94 @@ table.own-share progress {
     margin: 0;
     vertical-align: middle;
 }
+
+/* Verteilung der Stimmen links → rechts. Ohne Parteifarben: Position = Richtung,
+   Deckkraft = Abstand zur Mitte. color-mix passt sich Hell/Dunkel an. */
+.lean-dist {
+    max-width: 18rem;
+    margin: 0.15rem 0 0.4rem;
+    cursor: help;
+}
+
+.lean-dist.large {
+    max-width: 36rem;
+    margin: 0 0 1.5rem;
+}
+
+.lean-bar {
+    display: flex;
+    height: 6px;
+    border-radius: 3px;
+    overflow: hidden;
+    /* Spur über die ganze Breite, damit leere Hälften sichtbar bleiben */
+    background: color-mix(in srgb, var(--pico-color) 7%, transparent);
+}
+
+.lean-dist.large .lean-bar {
+    height: 1.4rem;
+    border-radius: 0.4rem;
+}
+
+/* Zwei Hälften; die linke füllt sich von der Mitte nach links, die rechte nach rechts */
+.lean-bar .half {
+    display: flex;
+    width: 50%;
+    gap: 2px;
+}
+
+.lean-bar .half.left {
+    justify-content: flex-end;
+    border-right: 2px solid var(--pico-background-color);
+}
+
+.lean-bar .half.right {
+    justify-content: flex-start;
+}
+
+.lean-bar .seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 4px;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.lean-bar .seg.d0 {
+    background: color-mix(in srgb, var(--pico-color) 22%, transparent);
+}
+
+.lean-bar .seg.d1 {
+    background: color-mix(in srgb, var(--pico-color) 48%, transparent);
+}
+
+.lean-bar .seg.d2 {
+    background: color-mix(in srgb, var(--pico-color) 78%, transparent);
+}
+
+.lean-bar .seg small {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--pico-background-color);
+}
+
+.lean-bar .seg.d0 small {
+    color: var(--pico-color);
+}
+
+.lean-dist-legend {
+    margin: 0.2rem 0 0;
+}
+
+.lean-dist-legend small {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.badge.tendency {
+    margin-left: 0.4rem;
+    background: var(--pico-mark-background-color);
+    color: var(--pico-mark-color);
+    cursor: help;
+}

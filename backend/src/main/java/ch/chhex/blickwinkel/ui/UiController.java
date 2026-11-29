@@ -122,6 +122,7 @@ public class UiController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Story " + id + " gibt es nicht"));
         var all = story.articles();
         var filter = ArticleFilter.of(quelle, sprache, land);
+        var sources = catalog.snapshot();
 
         model.addAttribute("story", story);
         model.addAttribute("filter", filter);
@@ -132,8 +133,9 @@ public class UiController {
         model.addAttribute("total", all.size());
         model.addAttribute("sourceTotal", all.stream().map(StoryArticle::sourceCode).distinct().count());
         model.addAttribute("voices", ArticleGroup.voices(all));
+        model.addAttribute("distribution", ArticleGroup.distribution(all, sources));
         model.addAttribute("firstId", all.size() > 1 ? all.get(0).id() : null);
-        model.addAttribute("catalog", catalog.snapshot());
+        model.addAttribute("catalog", sources);
         return htmx != null ? "story :: articles" : "story";
     }
 

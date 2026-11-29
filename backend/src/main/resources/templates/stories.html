@@ -80,7 +80,9 @@
                 <strong th:text="${s.voiceCount == 1 ? '1 Stimme' : s.voiceCount + ' Stimmen'}">3 Stimmen</strong>
                 <span th:text="' · ' + ${s.sourceCount == 1 ? '1 Quelle' : s.sourceCount + ' Quellen'} + ' · ' + ${s.articleCount} + ' Artikel · ' + ${@fmt.span(s.firstSeenAt, s.lastSeenAt)}">
                     · 4 Quellen · 9 Artikel · 01.11. 16:33 – 23:35</span>
+                <span th:replace="~{fragments/distribution :: tendency(${s.distribution})}"></span>
             </p>
+            <div th:replace="~{fragments/distribution :: bar(${s.distribution}, false)}"></div>
             <p class="badges">
                 <!-- th:each auf eigenem Element: th:insert hätte sonst Vorrang und c wäre noch leer -->
                 <!-- Quellen, die in dieser Story nur Übernommenes bringen, blass: keine eigene Stimme -->

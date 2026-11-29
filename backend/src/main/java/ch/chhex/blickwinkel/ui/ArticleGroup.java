@@ -5,6 +5,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import ch.chhex.blickwinkel.source.SourceCatalog;
+import ch.chhex.blickwinkel.story.LeanDistribution;
 import ch.chhex.blickwinkel.story.StoryQueryService.StoryArticle;
 
 /**
@@ -34,6 +36,15 @@ public record ArticleGroup(StoryArticle first, List<StoryArticle> more) {
 
     /** Anzahl Stimmen: Quellen mit mindestens einem eigenen (nicht übernommenen) Artikel. */
     public static long voices(List<StoryArticle> articles) {
-        return articles.stream().filter(a -> !a.copy()).map(StoryArticle::sourceCode).distinct().count();
+        return voiceSources(articles).size();
+    }
+
+    /** Stimmen nach Ausrichtung ihrer Quelle, wie in der Übersicht (dort per SQL gezählt). */
+    public static LeanDistribution distribution(List<StoryArticle> articles, SourceCatalog.Snapshot catalog) {
+        return LeanDistribution.of(voiceSources(articles).stream().map(c -> catalog.of(c).lean()).toList());
+    }
+
+    private static List<String> voiceSources(List<StoryArticle> articles) {
+        return articles.stream().filter(a -> !a.copy()).map(StoryArticle::sourceCode).distinct().toList();
     }
 }
