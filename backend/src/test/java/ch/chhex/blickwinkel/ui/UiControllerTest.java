@@ -101,7 +101,9 @@ class UiControllerTest {
                         // watson fehlt bewusst im Katalog: Platzhalter mit Code; bringt nur Übernommenes
                         List.of("nzz", "srf", "watson"), List.of("watson"),
                         // 2 mitte-links, 1 links, 1 mitte-rechts: 3 von 4 links der Mitte -> Tendenz links
-                        new LeanDistribution(1, 2, 0, 1, 0, 1, 0))));
+                        new LeanDistribution(1, 2, 0, 1, 0, 1, 0),
+                        // 3 Redaktionen neu in den letzten 3 Stunden -> Trend
+                        3)));
 
         when(titleTranslations.translate(any(), any())).thenReturn(TitleTranslations.NONE);
         when(titleTranslations.translate(any(), eq("en"))).thenReturn(new TitleTranslations("en",
@@ -203,7 +205,8 @@ class UiControllerTest {
 
     private StoryFilter captureFilter() {
         var captor = ArgumentCaptor.forClass(StoryFilter.class);
-        verify(stories).search(captor.capture());
+        // mehrere Aufrufe im selben Test: der letzte zählt
+        verify(stories, org.mockito.Mockito.atLeastOnce()).search(captor.capture());
         return captor.getValue();
     }
 
@@ -542,6 +545,25 @@ class UiControllerTest {
                 .andExpect(content().string(containsString(">25 % / 5 %</td>")))
                 .andExpect(content().string(containsString(">3 / 1</td>")))
                 .andExpect(content().string(containsString("nicht bewertet (keine Regeln für die Sprache)")));
+    }
+
+    @Test
+    void trendMarkierungUndSortierung() throws Exception {
+        mvc.perform(get("/stories"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">▲ +3 in 3 h<")))
+                .andExpect(content().string(containsString(">Im Trend</option>")));
+        mvc.perform(get("/stories").param("sort", "trend")).andExpect(status().isOk());
+        assertEquals(StorySort.TREND, captureFilter().sort());
+    }
+
+    @Test
+    void keinTrendImDatumsbereich() throws Exception {
+        mvc.perform(get("/stories").param("von", "2026-11-01").param("sort", "trend"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("▲ +"))))
+                .andExpect(content().string(not(containsString(">Im Trend</option>"))));
+        assertEquals(StorySort.NEU, captureFilter().sort());
     }
 
     @Test

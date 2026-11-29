@@ -93,6 +93,14 @@ mit Richtung, wenn mindestens ⅔ davon auf einer Seite liegen (`LeanDistributio
 Werte). Bewusst nicht «Blindspot»: Eine Schieflage kann Schweigen der einen Seite sein, aber
 ebenso auffällig viel Berichterstattung der anderen. Sie hängt auch von der Quellenauswahl ab.
 
+**Trend:** Eine Story ist im Trend, wenn neue Stimmen dazukommen: Quellen, deren erster
+eigener Artikel in der Story in den letzten 3 Stunden erschien (Kopien und Nachträge bereits
+beteiligter Quellen zählen nicht). Ab 2 neuen Stimmen steht «▲ +N in 3 h» bei der Story; die
+Sortierung «Im Trend» stellt diese Stories nach oben. Bei einem Datumsbereich in der
+Vergangenheit sind beide ausgeblendet. Werte in `Trend` (vorläufig).
+
+**Standard der Übersicht:** letzte 6 Stunden, mindestens 3 Stimmen.
+
 **Sprachanalyse (Stufe 1):** Jeder Artikel wird nach Regeln aus
 `backend/src/main/resources/language-rules.yml` bewertet: **Clickbait** (Neugier-Wendungen,
 Reizwörter, Ausrufezeichen, Frage als Titel, Zahl am Anfang), **Tonalität** (wertende Wörter,

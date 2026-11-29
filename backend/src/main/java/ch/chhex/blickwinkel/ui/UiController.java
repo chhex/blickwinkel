@@ -97,7 +97,11 @@ public class UiController {
         model.addAttribute("minVoices", p.minVoices());
         model.addAttribute("q", p.q());
         model.addAttribute("sort", p.sort().code());
-        model.addAttribute("sorts", StorySort.values());
+        // Trend nur ohne Datumsbereich: er bezieht sich immer auf jetzt
+        model.addAttribute("sorts", java.util.Arrays.stream(StorySort.values())
+                .filter(o -> !(p.isRange() && o == StorySort.TREND)).toList());
+        model.addAttribute("trendVisible", !p.isRange());
+        model.addAttribute("trendWindow", ch.chhex.blickwinkel.story.Trend.windowLabel());
         model.addAttribute("limit", StoryListParams.LIMIT);
         model.addAttribute("stories", list);
         model.addAttribute("titles", titles);

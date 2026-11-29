@@ -48,10 +48,17 @@ public class StoryQueryService {
      * @param sources        Codes aller beteiligten Quellen, nach Name sortiert
      * @param copyOnly       Codes der Quellen, die in dieser Story nur Übernommenes bringen
      * @param distribution   Stimmen nach Ausrichtung ihrer Quelle
+     * @param newVoices      neue Stimmen im Trend-Fenster (siehe {@link Trend})
      */
     public record StorySummary(long id, String title, long titleArticleId, String titleLanguage,
             OffsetDateTime firstSeenAt, OffsetDateTime lastSeenAt, int articleCount, int sourceCount,
-            int voiceCount, List<String> sources, List<String> copyOnly, LeanDistribution distribution) {
+            int voiceCount, List<String> sources, List<String> copyOnly, LeanDistribution distribution,
+            int newVoices) {
+
+        /** Genug neue Stimmen für die Markierung «▲ +N». */
+        public boolean trending() {
+            return newVoices >= Trend.MIN_NEW_VOICES;
+        }
     }
 
     /**
@@ -90,7 +97,7 @@ public class StoryQueryService {
     private static final String SELECT_SUMMARIES = """
             with candidates as (
                 select st.id, st.first_seen_at, st.last_seen_at, st.article_count, st.centroid,
-                       c.*
+                       c.*, tr.new_voices
                 from story st
                 cross join lateral (
                     select count(distinct a.source_id) as source_count,
@@ -107,6 +114,16 @@ public class StoryQueryService {
                     join source x on x.id = a.source_id
                     where a.story_id = st.id
                 ) c
+                -- Trend: Quellen, deren erster eigener Artikel in der Story im Fenster erschien
+                cross join lateral (
+                    select count(*) as new_voices
+                    from (select min(coalesce(a.published_at, a.fetched_at)) as first_own
+                          from article a
+                          where a.story_id = st.id
+                            and a.copy_of is null
+                          group by a.source_id) v
+                    where v.first_own >= now() - cast(:trendWindow as interval)
+                ) tr
                 where st.last_seen_at  >= :from
                   and st.first_seen_at <= :to
                   and (cast(:query as text) is null or exists (
@@ -128,6 +145,7 @@ public class StoryQueryService {
             )
             select s.id, s.first_seen_at, s.last_seen_at, s.article_count, s.source_count, s.voice_count,
                    s.v_links, s.v_mitte_links, s.v_mitte, s.v_mitte_rechts, s.v_rechts, s.v_keine, s.v_unbekannt,
+                   s.new_voices,
                    t.title, t.title_article_id, t.title_language, src.codes, src.copy_only
             from selected s
             cross join lateral (
@@ -256,6 +274,7 @@ public class StoryQueryService {
                 .param("from", filter.from())
                 .param("to", filter.to())
                 .param("minVoices", filter.minVoices())
+                .param("trendWindow", Trend.WINDOW.toString())
                 .param("query", filter.likeQuery(), Types.VARCHAR)
                 .param("limit", clamp(filter.limit()))
                 .query((rs, n) -> new StorySummary(
@@ -277,7 +296,8 @@ public class StoryQueryService {
                                 rs.getInt("v_mitte_rechts"),
                                 rs.getInt("v_rechts"),
                                 rs.getInt("v_keine"),
-                                rs.getInt("v_unbekannt"))))
+                                rs.getInt("v_unbekannt")),
+                        rs.getInt("new_voices")))
                 .list();
     }
 

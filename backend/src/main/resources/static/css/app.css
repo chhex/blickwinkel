@@ -461,3 +461,11 @@ a.seg:hover {
 .badge.lang.framing {
     border-style: dashed;
 }
+
+/* Trend: neue Stimmen in den letzten Stunden */
+.badge.trend {
+    margin-left: 0.4rem;
+    background: var(--pico-primary-background);
+    color: var(--pico-primary-inverse);
+    cursor: help;
+}
