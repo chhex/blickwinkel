@@ -107,8 +107,8 @@ public class UiController {
     }
 
     /**
-     * Story-Detail. Die Artikel kommen in der Reihenfolge ihres Erscheinens; der älteste
-     * ist als «zuerst» markiert. Die Filter wirken nur auf die Tabelle: Die Auswahl der
+     * Story-Detail. Gruppiert pro Quelle, das Aktuellste zuerst; der älteste Artikel der Story
+     * ist als «zuerst» markiert. Ein Klick auf den Verteilungsbalken filtert nach Richtung. Die Filter wirken nur auf die Tabelle: Die Auswahl der
      * Quellen, Sprachen und Länder zeigt immer alles, was in der Story vorkommt.
      */
     @GetMapping("/stories/{id}")
@@ -116,18 +116,19 @@ public class UiController {
             @RequestParam(required = false) List<String> quelle,
             @RequestParam(required = false) List<String> sprache,
             @RequestParam(required = false) List<String> land,
+            @RequestParam(required = false) String richtung,
             @RequestHeader(value = HX_REQUEST, required = false) String htmx,
             Model model) {
         var story = stories.story(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Story " + id + " gibt es nicht"));
         var all = story.articles();
-        var filter = ArticleFilter.of(quelle, sprache, land);
+        var filter = ArticleFilter.of(quelle, sprache, land, richtung);
         var sources = catalog.snapshot();
 
         model.addAttribute("story", story);
         model.addAttribute("filter", filter);
         model.addAttribute("facets", ArticleFilter.facets(all));
-        var shown = filter.apply(all);
+        var shown = filter.apply(all, code -> sources.of(code).lean());
         model.addAttribute("articles", shown);
         model.addAttribute("groups", ArticleGroup.of(shown));
         model.addAttribute("total", all.size());

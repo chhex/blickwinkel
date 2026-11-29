@@ -93,13 +93,14 @@ mit Richtung, wenn mindestens ⅔ davon auf einer Seite liegen (`LeanDistributio
 Werte). Bewusst nicht «Blindspot»: Eine Schieflage kann Schweigen der einen Seite sein, aber
 ebenso auffällig viel Berichterstattung der anderen. Sie hängt auch von der Quellenauswahl ab.
 
-**Story-Detail:** Die Artikel stehen in zeitlicher Reihenfolge (Erscheinungszeit laut Feed,
-ersatzweise Abrufzeit). So sieht man, wer zuerst berichtet hat und wer nachzieht. Jede Quelle
-steht an der Stelle ihres ersten Artikels, weitere Artikel derselben Quelle sind eingeklappt
-(«+ 5 weitere Artikel von Infobae»). Übernahmen tragen «gleicher Titel wie …». Die Filter
+**Story-Detail:** Das Aktuellste zuerst: Eine Gruppe pro Quelle, geordnet nach ihrem neuesten
+Artikel (Erscheinungszeit laut Feed, ersatzweise Abrufzeit). Sichtbar ist der neueste Artikel
+der Quelle, ältere sind eingeklappt («+ 5 weitere Artikel von Infobae»). Wer zuerst berichtet
+hat, zeigt die Markierung «zuerst». Übernahmen tragen «gleicher Titel wie …». Die Filter
 zeigen nur, was in der Story vorkommt, mit Anzahl Artikel. Angekreuzt heisst «nur diese»;
-innerhalb eines Merkmals gilt oder, zwischen Quelle, Sprache und Land und. Die Auswahl steht
-in der URL (z.B. `/stories/42?land=CH&land=DE`).
+innerhalb eines Merkmals gilt oder, zwischen Quelle, Sprache und Land und. Ein **Klick auf
+einen Abschnitt des Verteilungsbalkens** zeigt nur Quellen dieser Ausrichtung, ein zweiter
+Klick hebt das auf. Die Auswahl steht in der URL (z.B. `/stories/42?land=CH&richtung=mitte-links`).
 
 **Zeitraum:** entweder «die letzten N Stunden» oder ein Datumsbereich (Schweizer Zeit,
 «bis» einschliesslich). Eine Story zählt, wenn sich ihr Zeitraum mit dem gewählten

@@ -17,7 +17,6 @@
             <span th:replace="~{fragments/distribution :: tendency(${distribution})}"></span>
         </p>
     </hgroup>
-    <div th:replace="~{fragments/distribution :: bar(${distribution}, true)}"></div>
 
     <!--
       Filter wie auf der Übersicht: htmx lädt bei jeder Änderung nur die Tabelle neu und
@@ -25,7 +24,8 @@
       Merkmale mit nur einer Ausprägung (z.B. alles deutsch) erscheinen nicht.
     -->
     <form class="facets" th:action="@{/stories/{id}(id=${story.id})}" method="get"
-          th:if="${facets.quellen.size() > 1 or facets.sprachen.size() > 1 or facets.laender.size() > 1}"
+          th:if="${facets.quellen.size() > 1 or facets.sprachen.size() > 1 or facets.laender.size() > 1
+                   or distribution.directional() > 0}"
           th:hx-get="@{/stories/{id}(id=${story.id})}" hx-target="#articles" hx-swap="outerHTML"
           hx-trigger="change" hx-push-url="true">
         <fieldset th:if="${facets.quellen.size() > 1}">
@@ -52,9 +52,14 @@
                 <span th:text="${o.label}">CH</span> <small class="muted" th:text="${o.count}">3</small>
             </label>
         </fieldset>
+        <!-- gesetzt per Klick auf den Verteilungsbalken; leer = deaktiviert, damit es nicht in der URL steht -->
+        <input type="hidden" name="richtung" th:value="${filter.richtungCode()}"
+               th:disabled="${filter.richtung == null}">
     </form>
 
     <section id="articles" th:fragment="articles">
+        <!-- Balken im Fragment, damit htmx die gewählte Richtung mit neu zeichnet -->
+        <div th:replace="~{fragments/distribution :: bar(${distribution}, true, ${filter.richtungCode()})}"></div>
         <p class="muted count" th:unless="${filter.empty}">
             <span th:text="${articles.size()} + ' von ' + ${total} + ' Artikeln'">2 von 4 Artikeln</span> ·
             <a th:href="@{/stories/{id}(id=${story.id})}">alle anzeigen</a>

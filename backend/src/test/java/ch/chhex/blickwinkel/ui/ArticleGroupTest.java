@@ -25,7 +25,7 @@ class ArticleGroupTest {
     }
 
     @Test
-    void gruppenInDerReihenfolgeIhresErstenArtikels() {
+    void neuesteGruppeZuerstUndNeuesterArtikelSichtbar() {
         var groups = ArticleGroup.of(List.of(
                 art(1, "infobae", null),
                 art(2, "elnuevodiario", "infobae"),
@@ -33,8 +33,10 @@ class ArticleGroupTest {
                 art(4, "srf", null),
                 art(5, "infobae", null)));
 
-        assertEquals(List.of(1L, 2L, 4L), groups.stream().map(g -> g.first().id()).toList());
-        assertEquals(List.of(3L, 5L), groups.get(0).more().stream().map(StoryArticle::id).toList());
+        // Gruppen nach ihrem neuesten Artikel: Infobae (5), SRF (4), El Nuevo Diario (2)
+        assertEquals(List.of(5L, 4L, 2L), groups.stream().map(g -> g.first().id()).toList());
+        // ältere Infobae-Artikel eingeklappt, neuere zuerst
+        assertEquals(List.of(3L, 1L), groups.get(0).more().stream().map(StoryArticle::id).toList());
         assertEquals(0, groups.get(1).more().size());
     }
 
