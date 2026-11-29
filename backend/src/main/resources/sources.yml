@@ -444,3 +444,74 @@ blickwinkel:
       owner: "Alibaba Group"
       feed-urls:
         - https://www.scmp.com/rss/92/feed
+
+    # --- Bürgerlich / konservativ ---
+    # Gegenpole zu den Mitte-links-Medien derselben Sprache (Spiegel, Le Monde, El País,
+    # NYT/NPR), damit die Verteilung eher die Medien misst als unsere Auswahl.
+    # Einordnung: eigene Einschätzung, 29.11.2026. Geprüft 29.11.2026.
+    # Nicht aufgenommen: Telegraph (402, Paywall), Spectator (404); Die Presse, La Nación,
+    # El Mundo, Reason, Cicero (vorerst nicht, siehe Chat 29.11.2026).
+    - code: faz
+      name: FAZ
+      country: DE
+      language: de
+      section: NEWS
+      ownership: privat
+      lean: mitte-rechts
+      note: "konservativ-liberal"
+      owner: "FAZIT-Stiftung"
+      feed-urls:
+        - https://www.faz.net/rss/aktuell/
+    - code: welt
+      name: Die Welt
+      country: DE
+      language: de
+      section: NEWS
+      ownership: privat
+      lean: mitte-rechts
+      owner: "Axel Springer"
+      feed-urls:
+        - https://www.welt.de/feeds/latest.rss
+    - code: lefigaro
+      name: Le Figaro
+      country: FR
+      language: fr
+      section: NEWS
+      ownership: privat
+      lean: mitte-rechts
+      owner: "Groupe Dassault"
+      feed-urls:
+        - https://www.lefigaro.fr/rss/figaro_actualites.xml
+    - code: abc
+      name: ABC
+      country: ES
+      language: es
+      section: NEWS
+      ownership: privat
+      lean: rechts
+      note: "konservativ, monarchistisch"
+      owner: "Vocento"
+      feed-urls:
+        - https://www.abc.es/rss/2.0/portada/
+    - code: dispatch
+      name: The Dispatch
+      country: US
+      language: en
+      section: NEWS
+      ownership: privat
+      lean: mitte-rechts
+      note: "konservativ, Trump-kritisch"
+      owner: "unabhängig (Gründer Goldberg/Hayes)"
+      feed-urls:
+        - https://thedispatch.com/feed/
+    - code: nationalreview
+      name: National Review
+      country: US
+      language: en
+      section: NEWS
+      ownership: privat
+      lean: rechts
+      note: "intellektueller Konservatismus"
+      owner: "National Review Inc. (gemeinnützig)"
+      feed-urls:
+        - https://www.nationalreview.com/feed/
