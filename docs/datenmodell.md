@@ -28,6 +28,7 @@ erDiagram
         source_lean lean "LINKS bis RECHTS, KEINE; null = nicht eingeordnet"
         text lean_source "ALLSIDES oder EIGENE"
         text note "Freitext für den Tooltip"
+        text owner "Besitzer, z.B. TX Group (Tamedia)"
         boolean active
     }
 
@@ -45,6 +46,7 @@ erDiagram
         bigint source_id FK
         bigint feed_id FK "Feed, der den Artikel zuerst lieferte"
         bigint story_id FK "null bis geclustert"
+        bigint copy_of FK "Übernahme: früherer Artikel einer anderen Quelle mit fast gleichem Titel"
         text url
         char url_hash UK "SHA-256 der normalisierten URL"
         text title
@@ -158,7 +160,7 @@ stateDiagram-v2
 | → NEW | E2 | Zeile angelegt. Bekannte URL: kein Übergang (`on conflict do nothing`) |
 | NEW → EMBEDDED | E3 | `embedding` |
 | NEW → NEW | E3 | nichts, Fehler wird nur geloggt |
-| EMBEDDED → CLUSTERED | E4 | `story_id`, `similarity` |
+| EMBEDDED → CLUSTERED | E4 | `story_id`, `similarity`; danach `copy_of` aller Artikel der Story nachgeführt |
 
 **Lücken:**
 - **Giftpille in E3:** Scheitert ein Batch wegen eines bestimmten Artikels, scheitert er bei jedem Lauf erneut. Die ganze Pipeline steht.

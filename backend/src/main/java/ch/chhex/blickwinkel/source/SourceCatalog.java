@@ -15,7 +15,7 @@ public class SourceCatalog {
 
     private static final String SELECT_SOURCES = """
             select code, name, country, trim(language) as language, section::text as section,
-                   ownership::text as ownership, lean::text as lean, lean_source, note
+                   ownership::text as ownership, lean::text as lean, lean_source, note, owner
             from source
             order by name
             """;
@@ -50,7 +50,8 @@ public class SourceCatalog {
                             Ownership.parse(rs.getString("ownership")),
                             lean,
                             leanSource == null ? null : LeanSource.valueOf(leanSource),
-                            rs.getString("note"));
+                            rs.getString("note"),
+                            rs.getString("owner"));
                 })
                 .list()
                 .forEach(s -> result.put(s.code(), s));

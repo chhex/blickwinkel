@@ -41,7 +41,8 @@ class StoryFilterTest {
 
     @Test
     void sortierungAusCode() {
-        assertEquals(StorySort.QUELLEN, StorySort.fromCode(" Quellen "));
+        assertEquals(StorySort.STIMMEN, StorySort.fromCode(" Stimmen "));
+        assertEquals(StorySort.STIMMEN, StorySort.fromCode("quellen"), "frühere Lesezeichen");
         assertEquals(StorySort.NEU, StorySort.fromCode("drop table"));
         assertEquals(StorySort.NEU, StorySort.fromCode(null));
     }

@@ -17,7 +17,7 @@ class ArticleFilterTest {
     private static final OffsetDateTime T = OffsetDateTime.parse("2026-11-05T10:00:00Z");
 
     private static StoryArticle art(long id, String code, String name, String country, String lang) {
-        return new StoryArticle(id, code, name, "NEWS", country, lang, "t" + id, null, "u" + id, T.plusHours(id), null);
+        return new StoryArticle(id, code, name, "NEWS", country, lang, "t" + id, null, "u" + id, T.plusHours(id), null, null);
     }
 
     private static final List<StoryArticle> ALLE = List.of(

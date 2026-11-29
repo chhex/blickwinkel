@@ -10,7 +10,8 @@ import java.util.Locale;
 public enum StorySort {
 
     NEU("neu", "Neueste zuerst", "last_seen_at desc, id desc"),
-    QUELLEN("quellen", "Meiste Quellen", "source_count desc, last_seen_at desc, id desc"),
+    /** Unabhängige Stimmen zuerst; Übernahmen (Agentur, Mantelteil) zählen nicht doppelt. */
+    STIMMEN("stimmen", "Meiste Stimmen", "voice_count desc, source_count desc, last_seen_at desc, id desc"),
     ARTIKEL("artikel", "Meiste Artikel", "article_count desc, last_seen_at desc, id desc"),
     ALT("alt", "Älteste zuerst", "first_seen_at asc, id asc");
 
@@ -42,6 +43,9 @@ public enum StorySort {
             return NEU;
         }
         String c = code.trim().toLowerCase(Locale.ROOT);
+        if ("quellen".equals(c)) {
+            return STIMMEN; // frühere Lesezeichen
+        }
         return Arrays.stream(values()).filter(s -> s.code.equals(c)).findFirst().orElse(NEU);
     }
 }

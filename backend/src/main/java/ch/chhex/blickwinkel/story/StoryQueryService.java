@@ -40,10 +40,17 @@ public class StoryQueryService {
 
     // --- Records für das UI ---------------------------------------------------------
 
-    /** {@code sources}: Codes der beteiligten Quellen, nach Name sortiert (Anzeige über den Quellenkatalog). */
-    /** {@code titleArticleId}/{@code titleLanguage}: der Artikel, dessen Titel die Story trägt (zum Übersetzen). */
+    /**
+     * Eine Zeile der Story-Übersicht.
+     *
+     * @param titleArticleId der Artikel, dessen Titel die Story trägt (zum Übersetzen)
+     * @param voiceCount     Quellen mit mindestens einem eigenen (nicht übernommenen) Artikel
+     * @param sources        Codes aller beteiligten Quellen, nach Name sortiert
+     * @param copyOnly       Codes der Quellen, die in dieser Story nur Übernommenes bringen
+     */
     public record StorySummary(long id, String title, long titleArticleId, String titleLanguage,
-            OffsetDateTime firstSeenAt, OffsetDateTime lastSeenAt, int articleCount, List<String> sources) {
+            OffsetDateTime firstSeenAt, OffsetDateTime lastSeenAt, int articleCount, int sourceCount,
+            int voiceCount, List<String> sources, List<String> copyOnly) {
     }
 
     /**
@@ -52,7 +59,12 @@ public class StoryQueryService {
      */
     public record StoryArticle(long id, String sourceCode, String source, String section, String country,
             String language, String title, String teaser, String url, OffsetDateTime publishedAt,
-            Float similarity) {
+            Float similarity, String copyOfSource) {
+
+        /** Übernommen: (fast) gleicher Titel wie ein früherer Artikel von {@link #copyOfSource}. */
+        public boolean copy() {
+            return copyOfSource != null;
+        }
     }
 
     public record StoryDetail(long id, String title, OffsetDateTime firstSeenAt, OffsetDateTime lastSeenAt,
@@ -68,7 +80,8 @@ public class StoryQueryService {
 
     /**
      * Story-Übersicht. Eine Story erscheint, wenn sich ihr Zeitraum mit [:from, :to] überschneidet,
-     * sie mindestens :minSources Quellen hat und (falls :query gesetzt) mindestens einer ihrer
+     * sie mindestens :minVoices Stimmen hat (Quellen mit eigenem, nicht übernommenem Artikel;
+     * siehe article.copy_of) und (falls :query gesetzt) mindestens einer ihrer
      * Artikel alle Suchbegriffe in Titel oder Teaser enthält. Suche ohne Gross/Klein und Akzente,
      * als Teilwort (V4__search.sql). {ORDER} wird durch einen fest hinterlegten Ausdruck aus
      * {@link StorySort} ersetzt.
@@ -76,10 +89,14 @@ public class StoryQueryService {
     private static final String SELECT_SUMMARIES = """
             with candidates as (
                 select st.id, st.first_seen_at, st.last_seen_at, st.article_count, st.centroid,
-                       (select count(distinct a.source_id)
-                        from article a
-                        where a.story_id = st.id) as source_count
+                       c.source_count, c.voice_count
                 from story st
+                cross join lateral (
+                    select count(distinct a.source_id) as source_count,
+                           count(distinct a.source_id) filter (where a.copy_of is null) as voice_count
+                    from article a
+                    where a.story_id = st.id
+                ) c
                 where st.last_seen_at  >= :from
                   and st.first_seen_at <= :to
                   and (cast(:query as text) is null or exists (
@@ -95,12 +112,12 @@ public class StoryQueryService {
             selected as (
                 select *
                 from candidates
-                where source_count >= :minSources
+                where voice_count >= :minVoices
                 order by {ORDER}
                 limit :limit
             )
-            select s.id, s.first_seen_at, s.last_seen_at, s.article_count,
-                   t.title, t.title_article_id, t.title_language, src.codes
+            select s.id, s.first_seen_at, s.last_seen_at, s.article_count, s.source_count, s.voice_count,
+                   t.title, t.title_article_id, t.title_language, src.codes, src.copy_only
             from selected s
             cross join lateral (
                 select a.title, a.id as title_article_id, trim(a.language) as title_language
@@ -110,11 +127,13 @@ public class StoryQueryService {
                 limit 1
             ) t
             cross join lateral (
-                select string_agg(q.code, '|' order by q.name, q.code) as codes
-                from (select distinct x.code, x.name
+                select string_agg(q.code, '|' order by q.name, q.code) as codes,
+                       string_agg(q.code, '|' order by q.name, q.code) filter (where not q.own) as copy_only
+                from (select x.code, x.name, bool_or(a.copy_of is null) as own
                       from article a
                       join source x on x.id = a.source_id
-                      where a.story_id = s.id) q
+                      where a.story_id = s.id
+                      group by x.code, x.name) q
             ) src
             order by {ORDER}
             """;
@@ -134,15 +153,19 @@ public class StoryQueryService {
     private static final String SELECT_STORY_ARTICLES = """
             select a.id, src.code as source_code, src.name as source_name, src.section::text as section,
                    src.country, trim(a.language) as language, a.title, a.teaser, a.url,
-                   coalesce(a.published_at, a.fetched_at) as article_time, a.similarity
+                   coalesce(a.published_at, a.fetched_at) as article_time, a.similarity,
+                   cs.name as copy_of_source
             from article a
             join source src on src.id = a.source_id
+            left join article c  on c.id = a.copy_of
+            left join source  cs on cs.id = c.source_id
             where a.story_id = :id
             order by article_time, a.id
             """;
 
     /**
-     * Einzelmeldungen: Artikel, deren Story keine andere Quelle enthält. Dazu die
+     * Einzelmeldungen: eigene Artikel, deren Story keine andere Stimme enthält (Übernahmen
+     * zählen nicht: ein Tagi-Artikel mit BaZ-Kopie bleibt eine Einzelmeldung). Dazu die
      * ähnlichste fremde Story im Clustering-Zeitfenster, als Kalibrier-Hilfe.
      */
     private static final String SELECT_SINGLETONS = """
@@ -154,10 +177,12 @@ public class StoryQueryService {
                 where a.status = 'CLUSTERED'
                   and coalesce(a.published_at, a.fetched_at) >= :since
                   and (cast(:sourceCode as text) is null or src.code = cast(:sourceCode as text))
+                  and a.copy_of is null
                   and not exists (select 1
                                   from article o
                                   where o.story_id = a.story_id
-                                    and o.source_id <> a.source_id)
+                                    and o.source_id <> a.source_id
+                                    and o.copy_of is null)
                 order by article_time desc, a.id desc
                 limit :limit
             )
@@ -216,7 +241,7 @@ public class StoryQueryService {
         return jdbc.sql(SELECT_SUMMARIES.replace("{ORDER}", filter.sort().orderBy()))
                 .param("from", filter.from())
                 .param("to", filter.to())
-                .param("minSources", filter.minSources())
+                .param("minVoices", filter.minVoices())
                 .param("query", filter.likeQuery(), Types.VARCHAR)
                 .param("limit", clamp(filter.limit()))
                 .query((rs, n) -> new StorySummary(
@@ -227,7 +252,10 @@ public class StoryQueryService {
                         rs.getObject("first_seen_at", OffsetDateTime.class),
                         rs.getObject("last_seen_at", OffsetDateTime.class),
                         rs.getInt("article_count"),
-                        splitNames(rs.getString("codes"))))
+                        rs.getInt("source_count"),
+                        rs.getInt("voice_count"),
+                        splitNames(rs.getString("codes")),
+                        splitNames(rs.getString("copy_only"))))
                 .list();
     }
 
@@ -305,7 +333,8 @@ public class StoryQueryService {
                         rs.getString("teaser"),
                         rs.getString("url"),
                         rs.getObject("article_time", OffsetDateTime.class),
-                        nullableFloat(rs, "similarity")))
+                        nullableFloat(rs, "similarity"),
+                        rs.getString("copy_of_source")))
                 .list();
     }
 

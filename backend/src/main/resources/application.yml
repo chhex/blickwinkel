@@ -49,6 +49,7 @@ blickwinkel:
     similarity-threshold: 0.70  # kalibriert am 31.10.2026 mit echten Daten
     window: PT48H
     batch-size: 200
+    copy-title-similarity: 0.9  # Übernahmen (Agentur, Mantel), kalibriert am 29.11.2026
   translation:
     # Optional: ohne Schlüssel ist die Übersetzung aus (keine Knöpfe im UI)
     deepl-api-key: ${DEEPL_API_KEY:}

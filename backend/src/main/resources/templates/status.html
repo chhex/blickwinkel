@@ -37,6 +37,26 @@
         <progress th:value="${translationUsage.characterCount}" th:max="${translationUsage.characterLimit}"></progress>
     </th:block>
 
+    <h2>Eigenleistung</h2>
+    <p class="muted">
+        Anteil Artikel der letzten 7 Tage, die keine Übernahme sind. Übernahme heisst: fast gleicher
+        Titel wie ein früherer Artikel einer anderen Quelle in derselben Story (Agentur, Mantelteil).
+        Bei Agenturmeldungen gilt, wer zuerst publiziert, als Original.
+    </p>
+    <div class="overflow-auto" th:unless="${ownShare.isEmpty()}">
+        <table class="own-share">
+            <tbody>
+            <tr th:each="o : ${ownShare}">
+                <td class="col-narrow"><strong th:text="${o.name}">Basler Zeitung</strong></td>
+                <td><progress th:value="${o.own}" th:max="${o.total}"></progress></td>
+                <td class="col-narrow"><strong th:text="${o.percent()} + ' %'">22 %</strong></td>
+                <td class="col-narrow"><small class="muted"
+                        th:text="${@fmt.count(o.own)} + ' von ' + ${@fmt.count(o.total)}">110 von 507</small></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
     <h2>Feeds</h2>
     <div class="overflow-auto">
         <table class="striped">

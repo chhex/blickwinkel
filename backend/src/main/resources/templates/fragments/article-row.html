@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<table>
+<!--
+  Eine Artikelzeile im Story-Detail. Erwartet: a (StoryArticle), more (true = weiterer Artikel
+  derselben Quelle, standardmässig eingeklappt), firstId und catalog aus dem Modell.
+-->
+<tr th:fragment="row(a, more)" th:classappend="${more} ? 'more'">
+    <!-- Zeit: Datum, Uhrzeit und «zuerst» untereinander, damit die Spalte schmal bleibt -->
+    <td class="col-narrow">
+        <small th:text="${@fmt.day(a.publishedAt)}">01.11.</small><br>
+        <small th:text="${@fmt.clock(a.publishedAt)}">16:33</small>
+        <th:block th:if="${a.id == firstId}"><br><span class="badge first"
+              title="Erster Artikel dieser Story">zuerst</span></th:block>
+    </td>
+    <!-- Quelle: eine Angabe pro Zeile; Einordnung, Herkunft und Notiz im Tooltip -->
+    <td class="col-narrow source-stack" th:with="src=${catalog.of(a.sourceCode)}"
+        th:title="${src.tooltip()}">
+        <strong th:text="${a.source}">NZZ</strong>
+        <span th:if="${a.section == 'OPINION'}" class="badge opinion">Meinung</span>
+        <div><span class="badge land" th:text="${src.country ?: a.country}">CH</span>
+            <small class="muted" th:text="${a.language}">de</small></div>
+        <div th:if="${src.lean != null}">
+            <span th:replace="~{fragments/source :: scale(${src})}">L ○○○●○ R</span>
+        </div>
+        <div class="own-line" th:unless="${#strings.isEmpty(src.ownership.icon())}">
+            <span class="own" th:text="${src.ownership.icon()}">🏛</span>
+            <small th:text="${src.ownership.label()}">Staatsmedium</small>
+        </div>
+        <div class="own-line" th:if="${src.owner != null}"><small class="muted" th:text="${src.owner}">TX Group</small></div>
+        <!-- Übernahme: (fast) gleicher Titel wie ein früherer Artikel einer anderen Quelle -->
+        <div class="own-line" th:if="${a.copy()}"><small class="badge copy"
+             th:text="'gleicher Titel wie ' + ${a.copyOfSource}">gleicher Titel wie Tages-Anzeiger</small></div>
+    </td>
+    <!-- Titel, Teaser und Übersetzungs-Knöpfe: eigenes Fragment, damit htmx es austauschen kann -->
+    <td th:with="t=${a}, tr=${null}, err=${null}">
+        <div th:replace="~{article-text :: text}"></div>
+    </td>
+    <td class="col-narrow" th:text="${@fmt.sim(a.similarity)}">0.75</td>
+</tr>
+</table>
+</body>
+</html>

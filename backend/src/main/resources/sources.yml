@@ -20,6 +20,8 @@
 #                leer  = noch nicht eingeordnet
 #   lean-source: allsides | eigene (Standard, sobald lean gesetzt ist)
 #   note:        Freitext für den Tooltip
+#   owner:       Besitzer (Konzern, Stiftung, Staat), z.B. "TX Group (Tamedia)"; macht
+#                Verflechtungen sichtbar (gleicher Besitzer, oft gleicher Mantelteil)
 #
 # Feeds geprüft am 2.11.2026, neue am 5.11.2026 (HTTP 200, Einträge vorhanden).
 
@@ -33,6 +35,7 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: mitte-rechts
+      owner: "NZZ-Gruppe"
       feed-urls:
         - https://www.nzz.ch/recent.rss
     - code: nzz-meinung
@@ -42,6 +45,7 @@ blickwinkel:
       section: OPINION
       ownership: privat
       lean: mitte-rechts
+      owner: "NZZ-Gruppe"
       feed-urls:
         - https://www.nzz.ch/meinung.rss
     - code: srf
@@ -52,6 +56,7 @@ blickwinkel:
       ownership: oeffentlich
       lean: mitte-links
       note: "Gebühren (Serafe), Konzession"
+      owner: "SRG SSR"
       feed-urls:
         - https://www.srf.ch/news/bnf/rss/1646
     - code: tagesanzeiger
@@ -61,7 +66,7 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: mitte-links
-      note: "TX Group"
+      owner: "TX Group (Tamedia)"
       feed-urls:
         - https://partner-feeds.publishing.tamedia.ch/rss/tagesanzeiger/ticker
     - code: watson
@@ -71,7 +76,7 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: mitte-links
-      note: "CH Media"
+      owner: "CH Media"
       feed-urls:
         - https://www.watson.ch/api/2.0/rss/index.xml
     - code: infosperber
@@ -81,7 +86,7 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: links
-      note: "Stiftung SSUI"
+      owner: "Stiftung SSUI"
       feed-urls:
         - https://www.infosperber.ch/feed/
     - code: letemps
@@ -91,7 +96,7 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: mitte
-      note: "Stiftung Aventinus"
+      owner: "Fondation Aventinus"
       feed-urls:
         - https://www.letemps.ch/articles.rss
     - code: az
@@ -101,7 +106,8 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: mitte
-      note: "CH Media; nur Ressort Schweiz"
+      note: "nur Ressort Schweiz"
+      owner: "CH Media"
       feed-urls:
         - https://www.aargauerzeitung.ch/schweiz.rss
     - code: baz
@@ -111,7 +117,7 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: mitte-rechts
-      note: "TX Group"
+      owner: "TX Group (Tamedia)"
       feed-urls:
         - https://partner-feeds.publishing.tamedia.ch/rss/bazonline/ticker
     # Weltwoche: kein öffentlicher Feed (geprüft 5.11.2026). WOZ, Nebelspalter, Republik: offen
@@ -124,6 +130,7 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: mitte-links
+      owner: "Spiegel-Gruppe (Mitarbeiter-KG)"
       feed-urls:
         - https://www.spiegel.de/schlagzeilen/index.rss
 
@@ -135,6 +142,7 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: mitte-links
+      owner: "Groupe Le Monde"
       feed-urls:
         - https://www.lemonde.fr/rss/une.xml
     - code: elpais
@@ -144,7 +152,7 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: mitte-links
-      note: "PRISA"
+      owner: "PRISA"
       feed-urls:
         - https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada
 
@@ -157,7 +165,7 @@ blickwinkel:
       ownership: privat
       lean: mitte-links
       lean-source: allsides
-      note: "Scott Trust"
+      owner: "Guardian Media Group (Scott Trust)"
       feed-urls:
         - https://www.theguardian.com/world/rss
         - https://www.theguardian.com/international/rss
@@ -170,6 +178,7 @@ blickwinkel:
       lean: mitte
       lean-source: allsides
       note: "Rundfunkgebühr, Royal Charter"
+      owner: "BBC"
       feed-urls:
         - https://feeds.bbci.co.uk/news/world/rss.xml
         - https://feeds.bbci.co.uk/news/rss.xml
@@ -181,6 +190,7 @@ blickwinkel:
       ownership: privat
       lean: mitte
       lean-source: allsides
+      owner: "Nikkei"
       feed-urls:
         - https://www.ft.com/world?format=rss
         - https://www.ft.com/rss/home
@@ -197,6 +207,7 @@ blickwinkel:
       lean: mitte
       lean-source: allsides
       note: "Nachrichtenteil"
+      owner: "News Corp (Murdoch)"
       feed-urls:
         - https://feeds.content.dowjones.io/public/rss/RSSWorldNews
         - https://feeds.content.dowjones.io/public/rss/RSSUSnews
@@ -208,6 +219,7 @@ blickwinkel:
       ownership: privat
       lean: mitte-links
       lean-source: allsides
+      owner: "New York Times Company"
       feed-urls:
         - https://rss.nytimes.com/services/xml/rss/nyt/World.xml
         - https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml
@@ -220,6 +232,7 @@ blickwinkel:
       lean: mitte-links
       lean-source: allsides
       note: "Bundesgelder 2025 gestrichen"
+      owner: "NPR (gemeinnützig)"
       feed-urls:
         - https://feeds.npr.org/1004/rss.xml
         - https://feeds.npr.org/1001/rss.xml
@@ -231,6 +244,7 @@ blickwinkel:
       ownership: privat
       lean: mitte
       lean-source: allsides
+      owner: "Nexstar Media Group"
       feed-urls:
         - https://thehill.com/policy/international/feed/
         - https://thehill.com/news/feed/
@@ -242,6 +256,7 @@ blickwinkel:
       ownership: privat
       lean: mitte-rechts
       lean-source: allsides
+      owner: "Clarity Media Group (Anschutz)"
       feed-urls:
         - https://www.washingtonexaminer.com/section/news/feed/
     - code: foxnews
@@ -252,6 +267,7 @@ blickwinkel:
       ownership: privat
       lean: rechts
       lean-source: allsides
+      owner: "Fox Corporation (Murdoch)"
       feed-urls:
         - https://moxie.foxnews.com/google-publisher/world.xml
         - https://moxie.foxnews.com/google-publisher/latest.xml
@@ -297,6 +313,7 @@ blickwinkel:
       section: NEWS
       ownership: privat
       lean: mitte-rechts
+      owner: "Grupo Infobae (Daniel Hadad)"
       feed-urls:
         - https://www.infobae.com/arc/outboundfeeds/rss/
     - code: eltiempo
@@ -307,6 +324,7 @@ blickwinkel:
       ownership: privat
       lean: mitte-rechts
       note: "nur Ressort Mundo"
+      owner: "Casa Editorial El Tiempo (Grupo Aval)"
       feed-urls:
         - http://www.eltiempo.com/rss/mundo.xml
     - code: lajornada
@@ -317,6 +335,7 @@ blickwinkel:
       ownership: privat
       lean: links
       note: "regierungsnah, viel staatliche Werbung"
+      owner: "DEMOS, Desarrollo de Medios"
       feed-urls:
         - https://www.jornada.com.mx/rss/edicion.xml?v=1
     - code: bbcmundo
@@ -327,6 +346,7 @@ blickwinkel:
       ownership: oeffentlich
       lean: mitte
       note: "Rundfunkgebühr, Royal Charter"
+      owner: "BBC"
       feed-urls:
         - https://feeds.bbci.co.uk/mundo/rss.xml
 
@@ -339,6 +359,6 @@ blickwinkel:
       section: NEWS
       ownership: staatlich
       lean: keine
-      note: "russischer Staat"
+      owner: "Rossiya Segodnya (russischer Staat)"
       feed-urls:
         - https://mundo.sputniknews.com/export/rss2/archive/index.xml

@@ -24,6 +24,7 @@ import ch.chhex.blickwinkel.translation.TitleTranslationService;
 import ch.chhex.blickwinkel.translation.TitleTranslationService.TitleRef;
 import ch.chhex.blickwinkel.source.SourceStatusService;
 import ch.chhex.blickwinkel.story.StoryQueryService;
+import ch.chhex.blickwinkel.story.StoryQueryService.StoryArticle;
 import ch.chhex.blickwinkel.story.StorySort;
 import ch.chhex.blickwinkel.translation.TranslationException;
 import ch.chhex.blickwinkel.translation.TranslationService;
@@ -77,13 +78,13 @@ public class UiController {
             @RequestParam(defaultValue = "24") int hours,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate von,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bis,
-            @RequestParam(defaultValue = "2") int minSources,
+            @RequestParam(name = "minStimmen", defaultValue = "2") int minVoices,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String titel,
             @RequestHeader(value = HX_REQUEST, required = false) String htmx,
             Model model) {
-        var p = StoryListParams.of(hours, von, bis, minSources, q, sort);
+        var p = StoryListParams.of(hours, von, bis, minVoices, q, sort);
         var list = stories.search(p.toFilter(OffsetDateTime.now(ZoneOffset.UTC)));
         // Titel in einer Sprache: nur auf Wunsch (Parameter «titel»), sonst Original
         var titles = titleTranslations.translate(list.stream()
@@ -93,7 +94,7 @@ public class UiController {
         model.addAttribute("hours", p.hours());
         model.addAttribute("von", p.von());
         model.addAttribute("bis", p.bis());
-        model.addAttribute("minSources", p.minSources());
+        model.addAttribute("minVoices", p.minVoices());
         model.addAttribute("q", p.q());
         model.addAttribute("sort", p.sort().code());
         model.addAttribute("sorts", StorySort.values());
@@ -125,8 +126,12 @@ public class UiController {
         model.addAttribute("story", story);
         model.addAttribute("filter", filter);
         model.addAttribute("facets", ArticleFilter.facets(all));
-        model.addAttribute("articles", filter.apply(all));
+        var shown = filter.apply(all);
+        model.addAttribute("articles", shown);
+        model.addAttribute("groups", ArticleGroup.of(shown));
         model.addAttribute("total", all.size());
+        model.addAttribute("sourceTotal", all.stream().map(StoryArticle::sourceCode).distinct().count());
+        model.addAttribute("voices", ArticleGroup.voices(all));
         model.addAttribute("firstId", all.size() > 1 ? all.get(0).id() : null);
         model.addAttribute("catalog", catalog.snapshot());
         return htmx != null ? "story :: articles" : "story";
@@ -178,6 +183,7 @@ public class UiController {
     public String status(Model model) {
         model.addAttribute("pipeline", status.pipeline());
         model.addAttribute("feeds", status.feeds());
+        model.addAttribute("ownShare", status.ownShare(7));
         model.addAttribute("catalog", catalog.snapshot());
         model.addAttribute("translationUsage",
                 translations.isEnabled() ? translations.usage().orElse(null) : null);

@@ -9,8 +9,11 @@
 
     <hgroup>
         <h1 th:text="${story.title}">Titel</h1>
-        <p th:text="${total} + ' Artikel · ' + ${@fmt.span(story.firstSeenAt, story.lastSeenAt)}">
-            4 Artikel · 01.11. 16:33 – 23:35
+        <p>
+            <strong th:text="${voices == 1 ? '1 Stimme' : voices + ' Stimmen'}"
+                    title="Quellen mit eigenem Artikel; Übernahmen (Agentur, Mantelteil) zählen nicht">3 Stimmen</strong>
+            <span th:text="' · ' + ${sourceTotal} + ' Quellen · ' + ${total} + ' Artikel · ' + ${@fmt.span(story.firstSeenAt, story.lastSeenAt)}">
+                · 4 Quellen · 9 Artikel · 01.11. 16:33 – 23:35</span>
         </p>
     </hgroup>
 
@@ -57,7 +60,7 @@
         <p th:if="${articles.isEmpty()}" class="muted">Keine Artikel für diese Auswahl.</p>
 
         <div class="overflow-auto" th:unless="${articles.isEmpty()}">
-            <table class="striped">
+            <table class="grouped">
                 <thead>
                 <tr>
                     <th>Zeit</th>
@@ -66,36 +69,27 @@
                     <th title="Ähnlichkeit zum Mittelpunkt der Story beim Zuordnen. 1.00 = Gründer der Story">Ähnl.</th>
                 </tr>
                 </thead>
-                <tbody>
-                <tr th:each="a : ${articles}">
-                    <!-- Zeit: Datum, Uhrzeit und «zuerst» untereinander, damit die Spalte schmal bleibt -->
-                    <td class="col-narrow">
-                        <small th:text="${@fmt.day(a.publishedAt)}">01.11.</small><br>
-                        <small th:text="${@fmt.clock(a.publishedAt)}">16:33</small>
-                        <th:block th:if="${a.id == firstId}"><br><span class="badge first"
-                              title="Erster Artikel dieser Story">zuerst</span></th:block>
+                <!--
+                  Eine Gruppe pro Quelle, an der Stelle ihres ersten Artikels. Weitere Artikel derselben
+                  Quelle sind eingeklappt (CSS: tbody.open zeigt tr.more). Bei den weiteren Zeilen steht
+                  th:each auf eigenem Element, weil th:replace sonst Vorrang hätte.
+                -->
+                <tbody th:each="g : ${groups}" class="group">
+                <tr th:replace="~{fragments/article-row :: row(${g.first}, false)}"></tr>
+                <tr class="toggle" th:unless="${g.more.isEmpty()}">
+                    <td></td>
+                    <td colspan="3">
+                        <a href="#" class="toggle-more"
+                           hx-on:click="event.preventDefault(); this.closest('tbody').classList.toggle('open')">
+                            <span class="when-closed"
+                                  th:text="'+ ' + ${g.more.size()} + (${g.more.size() == 1} ? ' weiterer Artikel von ' : ' weitere Artikel von ') + ${g.first.source}">+ 5 weitere Artikel von Infobae</span>
+                            <span class="when-open">weniger</span>
+                        </a>
                     </td>
-                    <!-- Quelle: eine Angabe pro Zeile; Einordnung, Herkunft und Notiz im Tooltip -->
-                    <td class="col-narrow source-stack" th:with="src=${catalog.of(a.sourceCode)}"
-                        th:title="${src.tooltip()}">
-                        <strong th:text="${a.source}">NZZ</strong>
-                        <span th:if="${a.section == 'OPINION'}" class="badge opinion">Meinung</span>
-                        <div><span class="badge land" th:text="${src.country ?: a.country}">CH</span>
-                            <small class="muted" th:text="${a.language}">de</small></div>
-                        <div th:if="${src.lean != null}">
-                            <span th:replace="~{fragments/source :: scale(${src})}">L ○○○●○ R</span>
-                        </div>
-                        <div class="own-line" th:unless="${#strings.isEmpty(src.ownership.icon())}">
-                            <span class="own" th:text="${src.ownership.icon()}">🏛</span>
-                            <small th:text="${src.ownership.label()}">Staatsmedium</small>
-                        </div>
-                    </td>
-                    <!-- Titel, Teaser und Übersetzungs-Knöpfe: eigenes Fragment, damit htmx es austauschen kann -->
-                    <td th:with="t=${a}, tr=${null}, err=${null}">
-                        <div th:replace="~{article-text :: text}"></div>
-                    </td>
-                    <td class="col-narrow" th:text="${@fmt.sim(a.similarity)}">0.75</td>
                 </tr>
+                <th:block th:each="m : ${g.more}">
+                    <tr th:replace="~{fragments/article-row :: row(${m}, true)}"></tr>
+                </th:block>
                 </tbody>
             </table>
         </div>

@@ -24,7 +24,13 @@ public record BlickwinkelProperties(
     public record Embedding(URI baseUrl, String model, int dimensions, int batchSize) {
     }
 
-    public record Clustering(double similarityThreshold, Duration window, int batchSize) {
+    /**
+     * {@code copyTitleSimilarity}: ab dieser Trigramm-Ähnlichkeit der Titel gilt ein späterer
+     * Artikel einer anderen Quelle in derselben Story als Übernahme (Agentur, Mantelteil).
+     * Kalibriert am 29.11.2026: Übernahmen 0.92–1.00, eigene Texte zum selben Ereignis ≤ 0.83.
+     */
+    public record Clustering(double similarityThreshold, Duration window, int batchSize,
+            double copyTitleSimilarity) {
     }
 
     /**
@@ -38,7 +44,7 @@ public record BlickwinkelProperties(
     /**
      * Ein Eintrag aus sources.yml: eine Quelle (Redaktion) mit einem oder mehreren Feeds.
      * {@code camp}, {@code ownership} (Standard privat), {@code lean}, {@code leanSource}
-     * (Standard eigene) und {@code note} dürfen leer sein. Gültige Werte: siehe
+     * (Standard eigene), {@code note} und {@code owner} dürfen leer sein. Gültige Werte: siehe
      * {@code source.Ownership}, {@code source.Lean}, {@code source.LeanSource}.
      */
     public record SourceDefinition(
@@ -52,6 +58,7 @@ public record BlickwinkelProperties(
             String ownership,
             String lean,
             String leanSource,
-            String note) {
+            String note,
+            String owner) {
     }
 }
