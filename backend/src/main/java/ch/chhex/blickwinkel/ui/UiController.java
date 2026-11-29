@@ -75,10 +75,10 @@ public class UiController {
 
     @GetMapping("/stories")
     public String stories(
-            @RequestParam(defaultValue = "24") int hours,
+            @RequestParam(defaultValue = "6") int hours,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate von,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bis,
-            @RequestParam(name = "minStimmen", defaultValue = "2") int minVoices,
+            @RequestParam(name = "minStimmen", defaultValue = "3") int minVoices,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String titel,
