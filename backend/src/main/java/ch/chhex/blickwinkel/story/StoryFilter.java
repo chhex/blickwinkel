@@ -7,12 +7,12 @@ import java.time.OffsetDateTime;
  *
  * @param from       Beginn des Zeitraums; eine Story zählt, wenn sich ihr Zeitraum mit [from, to] überschneidet
  * @param to         Ende des Zeitraums
- * @param minSources Mindestanzahl verschiedener Quellen
+ * @param minVoices  Mindestanzahl Stimmen (Quellen mit eigenem, nicht übernommenem Artikel)
  * @param query      Suchbegriffe (durch Leerzeichen getrennt, alle müssen vorkommen) oder null
  * @param sort       Sortierung
  * @param limit      Höchstzahl Stories
  */
-public record StoryFilter(OffsetDateTime from, OffsetDateTime to, int minSources, String query,
+public record StoryFilter(OffsetDateTime from, OffsetDateTime to, int minVoices, String query,
         StorySort sort, int limit) {
 
     public StoryFilter {

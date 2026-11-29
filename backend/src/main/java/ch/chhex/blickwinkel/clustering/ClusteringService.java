@@ -24,6 +24,9 @@ import ch.chhex.blickwinkel.db.VectorText;
  * Artikel werden in zeitlicher Reihenfolge verarbeitet, je Artikel eine Transaktion.
  * Die Suche ist exakt (kein ANN-Index), das Ergebnis also reproduzierbar.</p>
  *
+ * <p>Nach jeder Zuordnung werden die Übernahmen der Story nachgeführt ({@code article.copy_of}):
+ * fast gleicher Titel bei einer anderen Quelle, siehe {@link #UPDATE_COPIES}.</p>
+ *
  * <p>pgvector-Werte gehen als Text ({@code [0.1,0.2,...]}) mit {@code cast(... as vector)}
  * hinein und als {@code ::text} heraus, siehe {@link VectorText}.</p>
  */
@@ -83,11 +86,41 @@ public class ClusteringService {
             where id = :id
             """;
 
+    /**
+     * Übernahmen einer Story neu bestimmen: Ein Artikel ist eine Kopie des frühesten früheren
+     * Artikels einer anderen Quelle mit Titel-Trigramm-Ähnlichkeit ≥ :minSimilarity.
+     * Pro Story komplett nachgerechnet, damit auch ein später abgerufener, aber früher
+     * publizierter Artikel zum Original wird. Geschrieben wird nur, was sich ändert.
+     * Gleiches Kriterium wie die einmalige Nachrechnung in V7__owner_and_copies.sql.
+     */
+    private static final String UPDATE_COPIES = """
+            with calc as (
+                select a.id,
+                       (select o.id
+                        from article o
+                        where o.story_id = a.story_id
+                          and o.source_id <> a.source_id
+                          and (coalesce(o.published_at, o.fetched_at), o.id)
+                              < (coalesce(a.published_at, a.fetched_at), a.id)
+                          and similarity(blickwinkel_norm(o.title), blickwinkel_norm(a.title)) >= :minSimilarity
+                        order by coalesce(o.published_at, o.fetched_at), o.id
+                        limit 1) as copy_of
+                from article a
+                where a.story_id = :storyId
+            )
+            update article a
+            set copy_of = calc.copy_of
+            from calc
+            where a.id = calc.id
+              and a.copy_of is distinct from calc.copy_of
+            """;
+
     private final JdbcClient jdbc;
     private final TransactionTemplate tx;
     private final double threshold;
     private final Duration window;
     private final int batchSize;
+    private final double copyTitleSimilarity;
 
     public ClusteringService(JdbcClient jdbc, TransactionTemplate tx, BlickwinkelProperties props) {
         this.jdbc = jdbc;
@@ -96,6 +129,7 @@ public class ClusteringService {
         this.threshold = cfg.similarityThreshold();
         this.window = cfg.window();
         this.batchSize = cfg.batchSize();
+        this.copyTitleSimilarity = cfg.copyTitleSimilarity();
     }
 
     private record ArticleRow(float[] vector, OffsetDateTime time) {
@@ -174,6 +208,14 @@ public class ClusteringService {
                 .param("similarity", (float) similarity)
                 .param("id", articleId)
                 .update();
+
+        // Eine neue Story hat nur diesen Artikel, da gibt es nichts zu vergleichen.
+        if (joined) {
+            jdbc.sql(UPDATE_COPIES)
+                    .param("storyId", storyId)
+                    .param("minSimilarity", copyTitleSimilarity)
+                    .update();
+        }
         return joined;
     }
 }

@@ -57,10 +57,10 @@ curl 'http://localhost:8080/api/stories?hours=24&minSources=2' | jq
 
 | Seite | Inhalt |
 |---|---|
-| `/stories` | Stories mit Quellen-Badges; Suche, Zeitraum oder Datumsbereich, Mindestanzahl Quellen, Sortierung |
+| `/stories` | Stories mit Quellen-Badges; Suche, Zeitraum oder Datumsbereich, Mindestanzahl Stimmen, Sortierung |
 | `/stories/{id}` | alle Artikel einer Story in der Reihenfolge ihres Erscheinens, der erste als «zuerst» markiert; Filter nach Quelle, Sprache und Land |
 | `/einzelmeldungen` | Artikel ohne zweite Quelle, mit der ähnlichsten fremden Story. Markiert sind Fälle knapp unter dem Schwellwert: das Werkzeug zum Kalibrieren |
-| `/status` | Pipeline-Zähler und Zustand jedes Feeds |
+| `/status` | Pipeline-Zähler, Eigenleistung pro Quelle, Zustand jedes Feeds |
 
 **Story-Titel:** der Titel des Artikels, der dem Centroid am nächsten liegt.
 
@@ -71,8 +71,24 @@ passt. Technisch: Trigramm-Index (`pg_trgm`) auf einem normalisierten Ausdruck
 (`V4__search.sql`), bewusst ohne sprachabhängiges Stemming, weil vier Sprachen gemischt
 sind und deutsche Komposita sonst nicht gefunden würden.
 
+**Stimmen statt Masse:** Viele Quellen übernehmen Texte wörtlich: Agenturmeldungen (EFE,
+Keystone-SDA) oder den Mantelteil desselben Hauses (Tagi und BaZ). Ein Artikel gilt als
+**Übernahme**, wenn eine andere Quelle in derselben Story vorher einen fast gleichen Titel
+hatte (Trigramm-Ähnlichkeit ≥ 0.9, `article.copy_of`). Eine **Stimme** ist eine Quelle mit
+mindestens einem eigenen Artikel in der Story. Die Übersicht zählt und filtert nach Stimmen;
+Quellen, die in einer Story nur Übernommenes bringen, erscheinen blass. Die Statusseite zeigt
+die **Eigenleistung** pro Quelle (Anteil eigener Artikel, 7 Tage).
+
+Warum Titel und nicht Embeddings: Kalibriert am 29.11.2026 mit echten Daten. Bei Embeddings
+liegen eigene Texte zum selben Ereignis (bis 0.98) und wörtliche Übernahmen (ab 0.94)
+durcheinander. Die Titel-Trigramme trennen sauber: Übernahmen 0.92–1.00, eigene Texte ≤ 0.83.
+Übersetzungen gelten bewusst nicht als Übernahme. Bei Agenturmeldungen gilt, wer zuerst
+publiziert, als Original.
+
 **Story-Detail:** Die Artikel stehen in zeitlicher Reihenfolge (Erscheinungszeit laut Feed,
-ersatzweise Abrufzeit). So sieht man, wer zuerst berichtet hat und wer nachzieht. Die Filter
+ersatzweise Abrufzeit). So sieht man, wer zuerst berichtet hat und wer nachzieht. Jede Quelle
+steht an der Stelle ihres ersten Artikels, weitere Artikel derselben Quelle sind eingeklappt
+(«+ 5 weitere Artikel von Infobae»). Übernahmen tragen «gleicher Titel wie …». Die Filter
 zeigen nur, was in der Story vorkommt, mit Anzahl Artikel. Angekreuzt heisst «nur diese»;
 innerhalb eines Merkmals gilt oder, zwischen Quelle, Sprache und Land und. Die Auswahl steht
 in der URL (z.B. `/stories/42?land=CH&land=DE`).
@@ -152,6 +168,7 @@ Inkrementell, je Artikel in zeitlicher Reihenfolge:
 2. Ähnlichkeit ≥ Schwellwert (0.70, kalibriert mit echten Daten) → zuordnen, Centroid als laufender
    Mittelwert nachführen.
 3. Sonst neue Story.
+4. Übernahmen der Story nachführen (`copy_of`, siehe «Stimmen statt Masse» unter UI).
 
 Bewusst **ohne HNSW-Index**: Das Zeitfenster hält die Kandidaten klein, und eine
 exakte Suche ist reproduzierbar. Gleiche Daten ergeben gleiche Stories.
@@ -173,7 +190,7 @@ angelegt, bestehende aktualisiert und entfernte deaktiviert (nicht gelöscht).
 - `camp` ist für dein eigenes Lager-Tag reserviert.
 - **Einordnung** pro Quelle (alles optional, Werte im Kopf von `sources.yml`):
   `ownership` (privat, oeffentlich, staatlich, parteien), `lean` (links … rechts oder
-  keine), `lean-source` (allsides oder eigene) und `note`. Das UI zeigt bei jeder Quelle
+  keine), `lean-source` (allsides oder eigene), `note` und `owner` (Besitzer, z.B. «TX Group (Tamedia)»). Das UI zeigt bei jeder Quelle
   das Land, ein Zeichen für die Finanzierung (◐ öffentlich, 🏛 Staat, 🗳 Parteigeld) und
   die Ausrichtung als Punkt auf einer neutralen Skala; der Rest steht im Tooltip.
   Für US- und GB-Quellen stammt die Ausrichtung von AllSides, sonst ist es eine eigene

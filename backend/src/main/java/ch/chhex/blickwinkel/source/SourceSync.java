@@ -31,9 +31,9 @@ public class SourceSync implements ApplicationRunner {
 
     private static final String UPSERT_SOURCE = """
             insert into source (code, name, country, language, section, camp,
-                                ownership, lean, lean_source, note, active)
+                                ownership, lean, lean_source, note, owner, active)
             values (:code, :name, :country, :language, cast(:section as source_section), :camp,
-                    cast(:ownership as source_ownership), cast(:lean as source_lean), :leanSource, :note, true)
+                    cast(:ownership as source_ownership), cast(:lean as source_lean), :leanSource, :note, :owner, true)
             on conflict (code) do update set
                 name        = excluded.name,
                 country     = excluded.country,
@@ -44,6 +44,7 @@ public class SourceSync implements ApplicationRunner {
                 lean        = excluded.lean,
                 lean_source = excluded.lean_source,
                 note        = excluded.note,
+                owner       = excluded.owner,
                 active      = true
             returning id
             """;
@@ -94,6 +95,7 @@ public class SourceSync implements ApplicationRunner {
                     .param("lean", lean == null ? null : lean.name(), Types.VARCHAR)
                     .param("leanSource", leanSource == null ? null : leanSource.name(), Types.VARCHAR)
                     .param("note", blankToNull(d.note()), Types.VARCHAR)
+                    .param("owner", blankToNull(d.owner()), Types.VARCHAR)
                     .query(Long.class)
                     .single();
 

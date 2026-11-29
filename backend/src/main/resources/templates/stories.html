@@ -35,11 +35,12 @@
         <label>Bis
             <input type="date" name="bis" th:value="${bis}" hx-on:change="this.form.hours.value = '0'">
         </label>
+        <!-- Stimmen: Quellen mit eigenem Artikel; Übernahmen (Agentur, Mantelteil) zählen nicht -->
         <label>Mindestens
-            <select name="minSources">
+            <select name="minStimmen">
                 <option th:each="m : ${ {1, 2, 3, 4} }" th:value="${m}"
-                        th:text="${m == 1 ? '1 Quelle' : m + ' Quellen'}"
-                        th:selected="${m == minSources}">2 Quellen</option>
+                        th:text="${m == 1 ? '1 Stimme' : m + ' Stimmen'}"
+                        th:selected="${m == minVoices}">2 Stimmen</option>
             </select>
         </label>
         <label>Sortierung
@@ -75,14 +76,17 @@
             <a th:href="@{/stories/{id}(id=${s.id})}" class="story-title"
                th:text="${titles.of(s.titleArticleId, s.title)}"
                th:title="${titles.translated(s.titleArticleId)} ? ${'Original: ' + s.title}">Titel</a>
-            <p class="meta"
-               th:text="${s.sources.size()} + ' Quellen · ' + ${s.articleCount} + ' Artikel · ' + ${@fmt.span(s.firstSeenAt, s.lastSeenAt)}">
-                3 Quellen · 4 Artikel · 01.11. 16:33 – 23:35
+            <p class="meta">
+                <strong th:text="${s.voiceCount == 1 ? '1 Stimme' : s.voiceCount + ' Stimmen'}">3 Stimmen</strong>
+                <span th:text="' · ' + ${s.sourceCount == 1 ? '1 Quelle' : s.sourceCount + ' Quellen'} + ' · ' + ${s.articleCount} + ' Artikel · ' + ${@fmt.span(s.firstSeenAt, s.lastSeenAt)}">
+                    · 4 Quellen · 9 Artikel · 01.11. 16:33 – 23:35</span>
             </p>
             <p class="badges">
                 <!-- th:each auf eigenem Element: th:insert hätte sonst Vorrang und c wäre noch leer -->
+                <!-- Quellen, die in dieser Story nur Übernommenes bringen, blass: keine eigene Stimme -->
                 <th:block th:each="c : ${s.sources}">
-                    <span class="source-chip" th:insert="~{fragments/source :: badge(${catalog.of(c)}, true, 'dots')}">NZZ</span>
+                    <span class="source-chip" th:classappend="${s.copyOnly.contains(c)} ? 'copy-only'"
+                          th:insert="~{fragments/source :: badge(${catalog.of(c)}, true, 'dots')}">NZZ</span>
                 </th:block>
             </p>
         </article>

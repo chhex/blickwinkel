@@ -28,14 +28,15 @@ class SourceInfoTest {
     @Test
     void skalaUndTooltip() {
         var hoy = new SourceInfo("hoy", "Hoy", "DO", "es", "NEWS", Ownership.PARTEIEN, Lean.KEINE,
-                LeanSource.EIGENE, " nimmt Geld von Parteien ");
+                LeanSource.EIGENE, " nimmt Geld von Parteien ", null);
         assertNull(hoy.leanPosition(), "keine Richtung: keine Skala");
         assertEquals("Hoy · DO · Parteigeld · Ausrichtung: keine Richtung (eigene Einschätzung) · nimmt Geld von Parteien",
                 hoy.tooltip());
 
         var fox = new SourceInfo("foxnews", "Fox News", "US", "en", "NEWS", null, Lean.RECHTS,
-                LeanSource.ALLSIDES, null);
+                LeanSource.ALLSIDES, null, "Fox Corporation (Murdoch)");
         assertEquals(2, fox.leanPosition());
+        assertEquals("Fox News · US · privat, Fox Corporation (Murdoch) · Ausrichtung: rechts (AllSides)", fox.tooltip());
         assertEquals(Ownership.PRIVAT, fox.ownership());
         assertEquals("", fox.ownership().icon());
     }

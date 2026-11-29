@@ -20,7 +20,7 @@ class SourceSyncValidationTest {
     private static SourceDefinition classified(String code, String ownership, String lean, String leanSource,
             String... urls) {
         return new SourceDefinition(code, code, "CH", "de", "NEWS",
-                List.of(urls).stream().map(URI::create).toList(), null, ownership, lean, leanSource, null);
+                List.of(urls).stream().map(URI::create).toList(), null, ownership, lean, leanSource, null, null);
     }
 
     @Test

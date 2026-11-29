@@ -19,6 +19,19 @@ public class SourceStatusService {
     public record SourceOption(String code, String name) {
     }
 
+    /**
+     * Eigenleistung einer Quelle: Anteil Artikel ohne Übernahme (article.copy_of).
+     * Als Übernahme gilt der spätere von zwei fast gleichen Titeln; bei Agenturmeldungen
+     * gilt deshalb, wer zuerst publiziert, als Original.
+     */
+    public record OwnShare(String code, String name, long total, long own) {
+
+        /** Prozent, ganzzahlig gerundet; 0 bei keinen Artikeln. */
+        public int percent() {
+            return total == 0 ? 0 : (int) Math.round(100.0 * own / total);
+        }
+    }
+
     /** Artikelzahlen pro Feed: gezählt beim Feed, über den ein Artikel zuerst kam. */
     private static final String SELECT_FEEDS = """
             select s.code, s.name, s.country, s.section::text as section, f.url,
@@ -32,6 +45,20 @@ public class SourceStatusService {
               and f.active
             group by s.code, s.name, s.country, s.section, f.id, f.url, f.last_fetched_at, f.last_error
             order by s.country, s.name, f.id
+            """;
+
+    /** Nur geclusterte Artikel: erst dann steht fest, ob sie eine Übernahme sind. */
+    private static final String SELECT_OWN_SHARE = """
+            select s.code, s.name,
+                   count(a.id) as total,
+                   count(a.id) filter (where a.copy_of is null) as own
+            from source s
+            join article a on a.source_id = s.id
+            where s.active
+              and a.status = 'CLUSTERED'
+              and coalesce(a.published_at, a.fetched_at) >= now() - cast(:days || ' days' as interval)
+            group by s.code, s.name
+            order by count(a.id) filter (where a.copy_of is null)::numeric / count(a.id), s.name
             """;
 
     private static final String SELECT_PIPELINE = """
@@ -80,6 +107,18 @@ public class SourceStatusService {
                 .list()
                 .forEach(e -> counts.put(e.getKey(), e.getValue()));
         return counts;
+    }
+
+    /** Eigenleistung der letzten {@code days} Tage, tiefste zuerst. */
+    public List<OwnShare> ownShare(int days) {
+        return jdbc.sql(SELECT_OWN_SHARE)
+                .param("days", days)
+                .query((rs, n) -> new OwnShare(
+                        rs.getString("code"),
+                        rs.getString("name"),
+                        rs.getLong("total"),
+                        rs.getLong("own")))
+                .list();
     }
 
     public List<SourceOption> activeSources() {

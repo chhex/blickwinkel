@@ -51,7 +51,7 @@ class StoryListParamsTest {
     void ungueltigeWerteFallenAufStandard() {
         var p = StoryListParams.of(0, null, null, 0, "  ", null);
         assertEquals(StoryListParams.DEFAULT_HOURS, p.hours());
-        assertEquals(1, p.minSources());
+        assertEquals(1, p.minVoices());
         assertEquals(null, p.q());
     }
 }

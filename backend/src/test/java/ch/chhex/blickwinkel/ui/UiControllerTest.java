@@ -39,6 +39,7 @@ import ch.chhex.blickwinkel.source.SourceCatalog;
 import ch.chhex.blickwinkel.source.SourceInfo;
 import ch.chhex.blickwinkel.source.SourceStatusService;
 import ch.chhex.blickwinkel.source.SourceStatusService.FeedStatus;
+import ch.chhex.blickwinkel.source.SourceStatusService.OwnShare;
 import ch.chhex.blickwinkel.source.SourceStatusService.SourceOption;
 import ch.chhex.blickwinkel.story.StoryFilter;
 import ch.chhex.blickwinkel.translation.TitleTranslationService;
@@ -93,9 +94,9 @@ class UiControllerTest {
     @BeforeEach
     void beispieldaten() {
         when(stories.search(any())).thenReturn(List.of(
-                new StorySummary(505, "Bundesrat erhöht Armeebudget", 2, "de", T, T.plusHours(7), 4,
-                        // watson fehlt bewusst im Katalog: Platzhalter mit Code
-                        List.of("nzz", "srf", "watson"))));
+                new StorySummary(505, "Bundesrat erhöht Armeebudget", 2, "de", T, T.plusHours(7), 4, 3, 2,
+                        // watson fehlt bewusst im Katalog: Platzhalter mit Code; bringt nur Übernommenes
+                        List.of("nzz", "srf", "watson"), List.of("watson"))));
 
         when(titleTranslations.translate(any(), any())).thenReturn(TitleTranslations.NONE);
         when(titleTranslations.translate(any(), eq("en"))).thenReturn(new TitleTranslations("en",
@@ -105,28 +106,44 @@ class UiControllerTest {
 
         when(catalog.snapshot()).thenReturn(new SourceCatalog.Snapshot(Map.of(
                 "nzz", new SourceInfo("nzz", "NZZ", "CH", "de", "NEWS", Ownership.PRIVAT, Lean.MITTE_RECHTS,
-                        LeanSource.EIGENE, null),
+                        LeanSource.EIGENE, null, "NZZ-Gruppe"),
                 "srf", new SourceInfo("srf", "SRF News", "CH", "de", "NEWS", Ownership.OEFFENTLICH,
-                        Lean.MITTE_LINKS, LeanSource.EIGENE, "Gebühren (Serafe)"),
+                        Lean.MITTE_LINKS, LeanSource.EIGENE, "Gebühren (Serafe)", "SRG SSR"),
                 "guardian", new SourceInfo("guardian", "The Guardian", "GB", "en", "NEWS", Ownership.PRIVAT,
-                        Lean.MITTE_LINKS, LeanSource.ALLSIDES, null),
+                        Lean.MITTE_LINKS, LeanSource.ALLSIDES, null, null),
                 "sputnik", new SourceInfo("sputnik", "Sputnik Mundo", "RU", "es", "NEWS", Ownership.STAATLICH,
-                        Lean.KEINE, LeanSource.EIGENE, "russischer Staat"))));
+                        Lean.KEINE, LeanSource.EIGENE, "russischer Staat", "Rossiya Segodnya"))));
 
         when(stories.story(anyLong())).thenReturn(Optional.empty());
         when(stories.story(505)).thenReturn(Optional.of(new StoryDetail(505, "Bundesrat erhöht Armeebudget",
                 T, T.plusHours(7), List.of(
                         // in Erscheinungsreihenfolge, wie sie die Abfrage liefert
                         new StoryArticle(1, "nzz-meinung", "NZZ Meinung", "OPINION", "CH", "de",
-                                "Die Armee braucht mehr", "Ein Kommentar", "https://nzz.ch/a", T, 0.81f),
+                                "Die Armee braucht mehr", "Ein Kommentar", "https://nzz.ch/a", T, 0.81f, null),
                         new StoryArticle(2, "srf", "SRF News", "NEWS", "CH", "de", "Mehr Geld für die Armee",
-                                null, "https://srf.ch/b", T.plusHours(1), null),
+                                null, "https://srf.ch/b", T.plusHours(1), null, null),
                         new StoryArticle(3, "letemps", "Le Temps", "NEWS", "CH", "fr",
                                 "Le budget de l'armée augmente", LANGER_TEASER, "https://letemps.ch/c",
-                                T.plusHours(2), 0.74f),
+                                T.plusHours(2), 0.74f, null),
                         new StoryArticle(4, "guardian", "The Guardian", "NEWS", "GB", "en",
                                 "Swiss raise defence spending", null, "https://theguardian.com/d",
-                                T.plusHours(3), 0.72f)))));
+                                T.plusHours(3), 0.72f, null)))));
+
+        // Gruppierung und Übernahmen: Infobae schreibt viel, El Nuevo Diario übernimmt (EFE)
+        when(stories.story(606)).thenReturn(Optional.of(new StoryDetail(606, "Haití reabrirá el hospital",
+                T, T.plusHours(5), List.of(
+                        new StoryArticle(61, "infobae", "Infobae", "NEWS", "AR", "es",
+                                "Haití reabrirá el principal hospital", null, "https://infobae.com/1", T, 1f, null),
+                        new StoryArticle(62, "elnuevodiario", "El Nuevo Diario", "NEWS", "DO", "es",
+                                "Haití reabrirá el principal hospital", null, "https://end.do/2",
+                                T.plusHours(1), 0.95f, "Infobae"),
+                        new StoryArticle(63, "infobae", "Infobae", "NEWS", "AR", "es",
+                                "Actualización: hospital de Puerto Príncipe", null, "https://infobae.com/3",
+                                T.plusHours(2), 0.9f, null),
+                        new StoryArticle(64, "srf", "SRF News", "NEWS", "CH", "de",
+                                "Haiti öffnet Spital wieder", null, "https://srf.ch/4", T.plusHours(3), 0.8f, null),
+                        new StoryArticle(65, "infobae", "Infobae", "NEWS", "AR", "es",
+                                "Otra actualización", null, "https://infobae.com/5", T.plusHours(4), 0.88f, null)))));
 
         when(stories.singletons(anyInt(), any(), anyInt())).thenReturn(List.of(
                 new Singleton(1, "NZZ", "Knapp verpasst", "https://nzz.ch/c", T, 505L, "Bundesrat erhöht Armeebudget", 0.68),
@@ -142,6 +159,9 @@ class UiControllerTest {
                 new FeedStatus("nzz", "NZZ", "CH", "NEWS", "https://www.nzz.ch/recent.rss", T, null, 120, 16),
                 new FeedStatus("ft", "Financial Times", "GB", "NEWS", "https://www.ft.com/rss/home", null, "HTTP 403", 0, 0)));
         when(status.activeSources()).thenReturn(List.of(new SourceOption("nzz", "NZZ")));
+        when(status.ownShare(anyInt())).thenReturn(List.of(
+                new OwnShare("baz", "Basler Zeitung", 507, 110),
+                new OwnShare("nzz", "NZZ", 0, 0)));
 
         when(translations.isEnabled()).thenReturn(true);
         when(translations.targetLanguages()).thenReturn(List.of("de", "en", "es"));
@@ -165,7 +185,7 @@ class UiControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<html")))
                 .andExpect(content().string(containsString("Bundesrat erhöht Armeebudget")))
-                .andExpect(content().string(containsString("3 Quellen · 4 Artikel · 01.11. 16:33 – 23:33")))
+                .andExpect(content().string(containsString(" · 3 Quellen · 4 Artikel · 01.11. 16:33 – 23:33")))
                 // mit Cache-Busting steht ein Hash vor .js, deshalb nur der Anfang
                 .andExpect(content().string(containsString("/vendor/htmx-2.0.11.min")));
     }
@@ -178,13 +198,13 @@ class UiControllerTest {
 
     @Test
     void storiesFilterKommenImServiceAn() throws Exception {
-        mvc.perform(get("/stories").param("q", "  Armee  Budget ").param("sort", "quellen")
-                        .param("minSources", "3").param("hours", "48").header("HX-Request", "true"))
+        mvc.perform(get("/stories").param("q", "  Armee  Budget ").param("sort", "stimmen")
+                        .param("minStimmen", "3").param("hours", "48").header("HX-Request", "true"))
                 .andExpect(status().isOk());
         var f = captureFilter();
         assertEquals("Armee Budget", f.query());
-        assertEquals(StorySort.QUELLEN, f.sort());
-        assertEquals(3, f.minSources());
+        assertEquals(StorySort.STIMMEN, f.sort());
+        assertEquals(3, f.minVoices());
         long stunden = java.time.Duration.between(f.from(), f.to()).toHours();
         assertEquals(48, stunden);
     }
@@ -331,7 +351,7 @@ class UiControllerTest {
                 .andExpect(content().string(containsString("aria-label=\"öffentlich finanziert\"")))
                 .andExpect(content().string(containsString("aria-label=\"Ausrichtung mitte-links\"")))
                 .andExpect(content().string(containsString(
-                        "title=\"SRF News · CH · öffentlich finanziert · Ausrichtung: mitte-links (eigene Einschätzung) · Gebühren (Serafe)\"")))
+                        "title=\"SRF News · CH · öffentlich finanziert, SRG SSR · Ausrichtung: mitte-links (eigene Einschätzung) · Gebühren (Serafe)\"")))
                 .andExpect(content().string(containsString("class=\"on\"")))
                 // Übersicht: nur Punkte, kein Kürzel (steht im Tooltip)
                 .andExpect(content().string(not(containsString("class=\"lean-text\">M-L<"))))
@@ -357,7 +377,7 @@ class UiControllerTest {
     void statusZeigtEinordnungJeFeed() throws Exception {
         mvc.perform(get("/status"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("NZZ · CH · privat · Ausrichtung: mitte-rechts")))
+                .andExpect(content().string(containsString("NZZ · CH · privat, NZZ-Gruppe · Ausrichtung: mitte-rechts")))
                 // Status: nur Kürzel, keine Punkte
                 .andExpect(content().string(containsString("class=\"lean-text\">M-R<")))
                 .andExpect(content().string(not(containsString("lean-scale"))));
@@ -394,6 +414,48 @@ class UiControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Nicht alle Titel übersetzt: Das DeepL-Kontingent")))
                 .andExpect(content().string(containsString(">Bundesrat erhöht Armeebudget<")));
+    }
+
+    @Test
+    void uebersichtZeigtStimmenUndBlasseKopierer() throws Exception {
+        mvc.perform(get("/stories"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">2 Stimmen</strong>")))
+                .andExpect(content().string(containsString("class=\"source-chip copy-only\"")))
+                .andExpect(content().string(matchesRegex(
+                        "(?s).*<option value=\"2\"\\s+selected=\"selected\">2 Stimmen</option>.*")));
+    }
+
+    @Test
+    void detailGruppiertProQuelleUndMarkiertUebernahmen() throws Exception {
+        String html = mvc.perform(get("/stories/606"))
+                .andExpect(status().isOk())
+                // Infobae: erste Zeile sichtbar, zwei weitere eingeklappt
+                .andExpect(content().string(containsString("+ 2 weitere Artikel von Infobae")))
+                .andExpect(content().string(containsString("class=\"more\"")))
+                .andExpect(content().string(containsString(">gleicher Titel wie Infobae<")))
+                // 3 Quellen, aber nur 2 Stimmen: El Nuevo Diario bringt nur die Übernahme
+                .andExpect(content().string(containsString(">2 Stimmen</strong>")))
+                .andExpect(content().string(containsString(" · 3 Quellen · 5 Artikel · ")))
+                .andReturn().getResponse().getContentAsString();
+        // Gruppen in der Reihenfolge ihres ersten Artikels: Infobae, El Nuevo Diario, SRF;
+        // die weiteren Infobae-Artikel stehen in der Infobae-Gruppe, also vor El Nuevo Diario
+        int infobaeErster = html.indexOf("https://infobae.com/1");
+        int infobaeUpdate = html.indexOf("https://infobae.com/5");
+        int nuevoDiario = html.indexOf("https://end.do/2");
+        int srf = html.indexOf("https://srf.ch/4");
+        assertEquals(true, infobaeErster < infobaeUpdate && infobaeUpdate < nuevoDiario && nuevoDiario < srf,
+                "Gruppen: " + infobaeErster + " " + infobaeUpdate + " " + nuevoDiario + " " + srf);
+    }
+
+    @Test
+    void statusZeigtEigenleistung() throws Exception {
+        mvc.perform(get("/status"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">22 %<")))
+                .andExpect(content().string(containsString("110 von 507")))
+                // ohne Artikel keine Division durch null
+                .andExpect(content().string(containsString(">0 %<")));
     }
 
     @Test
