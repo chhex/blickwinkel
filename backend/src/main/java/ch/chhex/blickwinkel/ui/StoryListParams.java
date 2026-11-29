@@ -16,7 +16,7 @@ import ch.chhex.blickwinkel.story.StorySort;
  */
 record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, String q, StorySort sort) {
 
-    static final int DEFAULT_HOURS = 24;
+    static final int DEFAULT_HOURS = 6;
     static final int LIMIT = 200;
 
     /** Weit genug zurück für «von» ohne Angabe; älter sind die Daten nicht. */

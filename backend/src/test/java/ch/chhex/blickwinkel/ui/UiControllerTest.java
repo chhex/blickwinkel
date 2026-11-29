@@ -239,7 +239,9 @@ class UiControllerTest {
         var f = captureFilter();
         assertNull(f.query());
         assertEquals(StorySort.NEU, f.sort());
-        assertEquals(24, java.time.Duration.between(f.from(), f.to()).toHours());
+        // Standard: letzte 6 Stunden, mindestens 3 Stimmen
+        assertEquals(6, java.time.Duration.between(f.from(), f.to()).toHours());
+        assertEquals(3, f.minVoices());
     }
 
     @Test
@@ -434,7 +436,7 @@ class UiControllerTest {
                 .andExpect(content().string(containsString(">2 Stimmen</strong>")))
                 .andExpect(content().string(containsString("class=\"source-chip copy-only\"")))
                 .andExpect(content().string(matchesRegex(
-                        "(?s).*<option value=\"2\"\\s+selected=\"selected\">2 Stimmen</option>.*")));
+                        "(?s).*<option value=\"3\"\\s+selected=\"selected\">3 Stimmen</option>.*")));
     }
 
     @Test
