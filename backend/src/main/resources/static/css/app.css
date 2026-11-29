@@ -396,6 +396,24 @@ table.own-share progress {
     background: color-mix(in srgb, var(--pico-color) 78%, transparent);
 }
 
+/* Detail: Abschnitte sind Filter-Links */
+a.seg {
+    text-decoration: none;
+    cursor: pointer;
+}
+
+a.seg:hover {
+    filter: brightness(1.15);
+}
+
+.lean-bar.has-selection .seg:not(.selected) {
+    opacity: 0.3;
+}
+
+.lean-bar .seg.selected {
+    box-shadow: inset 0 0 0 2px var(--pico-primary);
+}
+
 .lean-bar .seg small {
     font-size: 0.7rem;
     font-weight: 600;

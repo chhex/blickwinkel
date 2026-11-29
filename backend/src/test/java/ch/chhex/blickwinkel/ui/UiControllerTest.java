@@ -300,10 +300,10 @@ class UiControllerTest {
                 // ohne Filter keine Zeile «x von y»
                 .andExpect(content().string(not(containsString("von 4 Artikeln"))))
                 .andReturn().getResponse().getContentAsString();
-        // Reihenfolge der Abfrage bleibt erhalten
+        // Neueste zuerst: Guardian (zuletzt) vor NZZ Meinung (zuerst)
         int nzz = html.indexOf("Die Armee braucht mehr");
         int guardian = html.indexOf("Swiss raise defence spending");
-        assertEquals(true, nzz > 0 && guardian > nzz, "NZZ vor Guardian");
+        assertEquals(true, guardian > 0 && nzz > guardian, "Guardian vor NZZ");
     }
 
     @Test
@@ -441,14 +441,14 @@ class UiControllerTest {
                 .andExpect(content().string(containsString(">2 Stimmen</strong>")))
                 .andExpect(content().string(containsString(" · 3 Quellen · 5 Artikel · ")))
                 .andReturn().getResponse().getContentAsString();
-        // Gruppen in der Reihenfolge ihres ersten Artikels: Infobae, El Nuevo Diario, SRF;
-        // die weiteren Infobae-Artikel stehen in der Infobae-Gruppe, also vor El Nuevo Diario
-        int infobaeErster = html.indexOf("https://infobae.com/1");
-        int infobaeUpdate = html.indexOf("https://infobae.com/5");
-        int nuevoDiario = html.indexOf("https://end.do/2");
+        // Gruppen nach ihrem neuesten Artikel: Infobae (Update 5), SRF, El Nuevo Diario;
+        // in der Infobae-Gruppe sichtbar das neueste Update, die älteren eingeklappt darunter
+        int infobaeNeu = html.indexOf("https://infobae.com/5");
+        int infobaeAlt = html.indexOf("https://infobae.com/1");
         int srf = html.indexOf("https://srf.ch/4");
-        assertEquals(true, infobaeErster < infobaeUpdate && infobaeUpdate < nuevoDiario && nuevoDiario < srf,
-                "Gruppen: " + infobaeErster + " " + infobaeUpdate + " " + nuevoDiario + " " + srf);
+        int nuevoDiario = html.indexOf("https://end.do/2");
+        assertEquals(true, infobaeNeu < infobaeAlt && infobaeAlt < srf && srf < nuevoDiario,
+                "Gruppen: " + infobaeNeu + " " + infobaeAlt + " " + srf + " " + nuevoDiario);
     }
 
     @Test
@@ -483,6 +483,31 @@ class UiControllerTest {
                 .andExpect(content().string(containsString(">M-L 1<")))
                 .andExpect(content().string(containsString("Stimmen: 1 mitte-links · 1 nicht eingeordnet")))
                 .andExpect(content().string(not(containsString(">Tendenz "))));
+    }
+
+    @Test
+    void klickAufBalkenFiltertNachRichtung() throws Exception {
+        // Story 505: SRF und Guardian sind mitte-links; NZZ Meinung und Le Temps nicht eingeordnet
+        mvc.perform(get("/stories/505").param("richtung", "mitte-links").header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("2 von 4 Artikeln")))
+                .andExpect(content().string(containsString("Mehr Geld für die Armee")))
+                .andExpect(content().string(not(containsString("Die Armee braucht mehr"))))
+                // Balken im Fragment, gewählter Abschnitt markiert
+                .andExpect(content().string(containsString("lean-bar has-selection")))
+                .andExpect(content().string(containsString("seg d1 selected")))
+                .andExpect(content().string(containsString("data-code=\"mitte-links\"")));
+    }
+
+    @Test
+    void richtungImFormularVersteckt() throws Exception {
+        mvc.perform(get("/stories/505"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(matchesRegex(
+                        "(?s).*<input type=\"hidden\" name=\"richtung\" value=\"\"\\s+disabled=\"disabled\">.*")));
+        mvc.perform(get("/stories/505").param("richtung", "unsinn"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("von 4 Artikeln"))));
     }
 
     @Test

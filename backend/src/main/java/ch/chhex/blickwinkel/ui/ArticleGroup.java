@@ -10,9 +10,9 @@ import ch.chhex.blickwinkel.story.LeanDistribution;
 import ch.chhex.blickwinkel.story.StoryQueryService.StoryArticle;
 
 /**
- * Artikel einer Quelle im Story-Detail: der erste steht an seinem Platz in der Zeitfolge,
- * die weiteren (z.B. stündliche Updates von Infobae) eingeklappt darunter. So muss man
- * sich nicht durch die Vielschreiber wühlen, und «wer zuerst» bleibt sichtbar.
+ * Artikel einer Quelle im Story-Detail: der neueste steht sichtbar, die älteren (z.B. stündliche
+ * Updates von Infobae) eingeklappt darunter. Die Gruppen stehen nach ihrem neuesten Artikel,
+ * das Aktuellste zuerst. Wer zuerst berichtet hat, zeigt die Markierung «zuerst».
  */
 public record ArticleGroup(StoryArticle first, List<StoryArticle> more) {
 
@@ -21,12 +21,14 @@ public record ArticleGroup(StoryArticle first, List<StoryArticle> more) {
     }
 
     /**
-     * Gruppiert nach Quelle; Reihenfolge der Gruppen = Zeitpunkt ihres ersten Artikels.
-     * Erwartet die Artikel in zeitlicher Reihenfolge (so liefert sie die Abfrage).
+     * Gruppiert nach Quelle, neueste Gruppe zuerst, in jeder Gruppe neuester Artikel zuerst.
+     * Erwartet die Artikel in zeitlicher Reihenfolge, älteste zuerst (so liefert sie die Abfrage).
      */
     public static List<ArticleGroup> of(List<StoryArticle> chronological) {
         Map<String, List<StoryArticle>> bySource = new LinkedHashMap<>();
-        for (StoryArticle a : chronological) {
+        // rückwärts: der erste Treffer pro Quelle ist ihr neuester Artikel
+        for (int i = chronological.size() - 1; i >= 0; i--) {
+            StoryArticle a = chronological.get(i);
             bySource.computeIfAbsent(a.sourceCode(), k -> new ArrayList<>()).add(a);
         }
         return bySource.values().stream()

@@ -34,8 +34,13 @@ public record LeanDistribution(int links, int mitteLinks, int mitte, int mitteRe
      * innerhalb der Balkenhälfte. {@code labeled}: Beschriftung zeigen (bei der geteilten
      * Mitte nur auf einer Hälfte).
      */
-    public record Segment(String label, String shortLabel, int count, double percent, int distance,
+    public record Segment(String code, String label, String shortLabel, int count, double percent, int distance,
             boolean labeled) {
+    }
+
+    /** Code für URL und Filter, z.B. «mitte-links». */
+    static String code(Lean lean) {
+        return lean.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
     }
 
     /** Aus den Ausrichtungen der Stimmen (null = nicht eingeordnet). */
@@ -104,7 +109,7 @@ public record LeanDistribution(int links, int mitteLinks, int mitte, int mitteRe
         add(result, Lean.LINKS, links, total, 2);
         add(result, Lean.MITTE_LINKS, mitteLinks, total, 1);
         if (mitte > 0) {
-            result.add(new Segment(Lean.MITTE.label(), Lean.MITTE.shortLabel(), mitte, 50.0 * mitte / total, 0, true));
+            result.add(new Segment(code(Lean.MITTE), Lean.MITTE.label(), Lean.MITTE.shortLabel(), mitte, 50.0 * mitte / total, 0, true));
         }
         return result;
     }
@@ -117,7 +122,7 @@ public record LeanDistribution(int links, int mitteLinks, int mitte, int mitteRe
             return result;
         }
         if (mitte > 0) {
-            result.add(new Segment(Lean.MITTE.label(), Lean.MITTE.shortLabel(), mitte, 50.0 * mitte / total, 0, false));
+            result.add(new Segment(code(Lean.MITTE), Lean.MITTE.label(), Lean.MITTE.shortLabel(), mitte, 50.0 * mitte / total, 0, false));
         }
         add(result, Lean.MITTE_RECHTS, mitteRechts, total, 1);
         add(result, Lean.RECHTS, rechts, total, 2);
@@ -126,7 +131,7 @@ public record LeanDistribution(int links, int mitteLinks, int mitte, int mitteRe
 
     private static void add(List<Segment> list, Lean lean, int count, int total, int distance) {
         if (count > 0) {
-            list.add(new Segment(lean.label(), lean.shortLabel(), count, 100.0 * count / total, distance, true));
+            list.add(new Segment(code(lean), lean.label(), lean.shortLabel(), count, 100.0 * count / total, distance, true));
         }
     }
 

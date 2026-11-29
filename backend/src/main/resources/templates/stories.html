@@ -82,7 +82,7 @@
                     · 4 Quellen · 9 Artikel · 01.11. 16:33 – 23:35</span>
                 <span th:replace="~{fragments/distribution :: tendency(${s.distribution})}"></span>
             </p>
-            <div th:replace="~{fragments/distribution :: bar(${s.distribution}, false)}"></div>
+            <div th:replace="~{fragments/distribution :: bar(${s.distribution}, false, '')}"></div>
             <p class="badges">
                 <!-- th:each auf eigenem Element: th:insert hätte sonst Vorrang und c wäre noch leer -->
                 <!-- Quellen, die in dieser Story nur Übernommenes bringen, blass: keine eigene Stimme -->

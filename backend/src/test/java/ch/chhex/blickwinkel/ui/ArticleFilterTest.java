@@ -53,6 +53,22 @@ class ArticleFilterTest {
     }
 
     @Test
+    void richtungUeberQuellenkatalog() {
+        java.util.function.Function<String, ch.chhex.blickwinkel.source.Lean> lean =
+                code -> "guardian".equals(code) ? ch.chhex.blickwinkel.source.Lean.MITTE_LINKS
+                        : "nzz".equals(code) ? ch.chhex.blickwinkel.source.Lean.MITTE_RECHTS : null;
+        var f = ArticleFilter.of(null, null, null, "Mitte-Links");
+        assertEquals(ch.chhex.blickwinkel.source.Lean.MITTE_LINKS, f.richtung());
+        assertEquals("mitte-links", f.richtungCode());
+        assertEquals(List.of(4L), ids(f.apply(ALLE, lean)));
+        // kombiniert mit Land
+        assertEquals(List.of(), ids(ArticleFilter.of(null, null, List.of("CH"), "mitte-links").apply(ALLE, lean)));
+        // unbekannt oder leer: kein Filter
+        assertTrue(ArticleFilter.of(null, null, null, "unsinn").isEmpty());
+        assertTrue(ArticleFilter.of(null, null, null, "").isEmpty());
+    }
+
+    @Test
     void auswahlZeigtAllesMitAnzahlSortiertNachName() {
         var facets = ArticleFilter.facets(ALLE);
         assertEquals(List.of(
