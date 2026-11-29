@@ -187,6 +187,7 @@ public class UiController {
         model.addAttribute("pipeline", status.pipeline());
         model.addAttribute("feeds", status.feeds());
         model.addAttribute("ownShare", status.ownShare(7));
+        model.addAttribute("languageStats", status.languageStats(7));
         model.addAttribute("catalog", catalog.snapshot());
         model.addAttribute("translationUsage",
                 translations.isEnabled() ? translations.usage().orElse(null) : null);

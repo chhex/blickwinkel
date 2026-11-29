@@ -39,8 +39,10 @@ import ch.chhex.blickwinkel.source.SourceCatalog;
 import ch.chhex.blickwinkel.source.SourceInfo;
 import ch.chhex.blickwinkel.source.SourceStatusService;
 import ch.chhex.blickwinkel.source.SourceStatusService.FeedStatus;
+import ch.chhex.blickwinkel.source.SourceStatusService.LanguageStats;
 import ch.chhex.blickwinkel.source.SourceStatusService.OwnShare;
 import ch.chhex.blickwinkel.source.SourceStatusService.SourceOption;
+import ch.chhex.blickwinkel.story.LanguageScore;
 import ch.chhex.blickwinkel.story.LeanDistribution;
 import ch.chhex.blickwinkel.story.StoryFilter;
 import ch.chhex.blickwinkel.translation.TitleTranslationService;
@@ -122,31 +124,34 @@ class UiControllerTest {
                 T, T.plusHours(7), List.of(
                         // in Erscheinungsreihenfolge, wie sie die Abfrage liefert
                         new StoryArticle(1, "nzz-meinung", "NZZ Meinung", "OPINION", "CH", "de",
-                                "Die Armee braucht mehr", "Ein Kommentar", "https://nzz.ch/a", T, 0.81f, null),
+                                "Die Armee braucht mehr", "Ein Kommentar", "https://nzz.ch/a", T, 0.81f, null, LanguageScore.NONE),
                         new StoryArticle(2, "srf", "SRF News", "NEWS", "CH", "de", "Mehr Geld für die Armee",
-                                null, "https://srf.ch/b", T.plusHours(1), null, null),
+                                null, "https://srf.ch/b", T.plusHours(1), null, null, LanguageScore.NONE),
                         new StoryArticle(3, "letemps", "Le Temps", "NEWS", "CH", "fr",
                                 "Le budget de l'armée augmente", LANGER_TEASER, "https://letemps.ch/c",
-                                T.plusHours(2), 0.74f, null),
+                                T.plusHours(2), 0.74f, null, LanguageScore.NONE),
                         new StoryArticle(4, "guardian", "The Guardian", "NEWS", "GB", "en",
                                 "Swiss raise defence spending", null, "https://theguardian.com/d",
-                                T.plusHours(3), 0.72f, null)))));
+                                T.plusHours(3), 0.72f, null, new LanguageScore(true, "CLICKBAIT", "WERTEND", 0, 1,
+                                        List.of("Clickbait: «shocking»", "Clickbait: Ausrufezeichen",
+                                                "wertend: «outrageous»", "Meinung: «must»",
+                                                "Wortwahl rechts codiert: «illegal alien…»")))))));
 
         // Gruppierung und Übernahmen: Infobae schreibt viel, El Nuevo Diario übernimmt (EFE)
         when(stories.story(606)).thenReturn(Optional.of(new StoryDetail(606, "Haití reabrirá el hospital",
                 T, T.plusHours(5), List.of(
                         new StoryArticle(61, "infobae", "Infobae", "NEWS", "AR", "es",
-                                "Haití reabrirá el principal hospital", null, "https://infobae.com/1", T, 1f, null),
+                                "Haití reabrirá el principal hospital", null, "https://infobae.com/1", T, 1f, null, LanguageScore.NONE),
                         new StoryArticle(62, "elnuevodiario", "El Nuevo Diario", "NEWS", "DO", "es",
                                 "Haití reabrirá el principal hospital", null, "https://end.do/2",
-                                T.plusHours(1), 0.95f, "Infobae"),
+                                T.plusHours(1), 0.95f, "Infobae", LanguageScore.NONE),
                         new StoryArticle(63, "infobae", "Infobae", "NEWS", "AR", "es",
                                 "Actualización: hospital de Puerto Príncipe", null, "https://infobae.com/3",
-                                T.plusHours(2), 0.9f, null),
+                                T.plusHours(2), 0.9f, null, LanguageScore.NONE),
                         new StoryArticle(64, "srf", "SRF News", "NEWS", "CH", "de",
-                                "Haiti öffnet Spital wieder", null, "https://srf.ch/4", T.plusHours(3), 0.8f, null),
+                                "Haiti öffnet Spital wieder", null, "https://srf.ch/4", T.plusHours(3), 0.8f, null, LanguageScore.NONE),
                         new StoryArticle(65, "infobae", "Infobae", "NEWS", "AR", "es",
-                                "Otra actualización", null, "https://infobae.com/5", T.plusHours(4), 0.88f, null)))));
+                                "Otra actualización", null, "https://infobae.com/5", T.plusHours(4), 0.88f, null, LanguageScore.NONE)))));
 
         when(stories.singletons(anyInt(), any(), anyInt())).thenReturn(List.of(
                 new Singleton(1, "NZZ", "Knapp verpasst", "https://nzz.ch/c", T, 505L, "Bundesrat erhöht Armeebudget", 0.68),
@@ -162,6 +167,9 @@ class UiControllerTest {
                 new FeedStatus("nzz", "NZZ", "CH", "NEWS", "https://www.nzz.ch/recent.rss", T, null, 120, 16),
                 new FeedStatus("ft", "Financial Times", "GB", "NEWS", "https://www.ft.com/rss/home", null, "HTTP 403", 0, 0)));
         when(status.activeSources()).thenReturn(List.of(new SourceOption("nzz", "NZZ")));
+        when(status.languageStats(anyInt())).thenReturn(List.of(
+                new LanguageStats("watson", "watson", "NEWS", 200, 24, 50, 10, 3, 1),
+                new LanguageStats("lemonde", "Le Monde", "NEWS", 0, 0, 0, 0, 0, 0)));
         when(status.ownShare(anyInt())).thenReturn(List.of(
                 new OwnShare("baz", "Basler Zeitung", 507, 110),
                 new OwnShare("nzz", "NZZ", 0, 0)));
@@ -508,6 +516,30 @@ class UiControllerTest {
         mvc.perform(get("/stories/505").param("richtung", "unsinn"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("von 4 Artikeln"))));
+    }
+
+    @Test
+    void detailZeigtSprachanalyseMitBegruendung() throws Exception {
+        mvc.perform(get("/stories/505"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">Clickbait</span>")))
+                .andExpect(content().string(containsString("title=\"Clickbait: «shocking» · Clickbait: Ausrufezeichen\"")))
+                .andExpect(content().string(containsString(">wertend</span>")))
+                .andExpect(content().string(containsString("title=\"wertend: «outrageous» · Meinung: «must»\"")))
+                .andExpect(content().string(containsString(">Wortwahl rechts codiert</span>")))
+                .andExpect(content().string(not(containsString(">Wortwahl links codiert</span>"))))
+                // die übrigen Artikel sind (im Test) nicht bewertet
+                .andExpect(content().string(containsString(">nicht bewertet</small>")));
+    }
+
+    @Test
+    void statusZeigtSprachanalyseProQuelle() throws Exception {
+        mvc.perform(get("/status"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">12 %</td>")))
+                .andExpect(content().string(containsString(">25 % / 5 %</td>")))
+                .andExpect(content().string(containsString(">3 / 1</td>")))
+                .andExpect(content().string(containsString("nicht bewertet (keine Regeln für die Sprache)")));
     }
 
     @Test

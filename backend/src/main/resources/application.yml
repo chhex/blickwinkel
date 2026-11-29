@@ -50,6 +50,9 @@ blickwinkel:
     window: PT48H
     batch-size: 200
     copy-title-similarity: 0.9  # Übernahmen (Agentur, Mantel), kalibriert am 29.11.2026
+  scoring:
+    interval: PT1M      # Sprachanalyse; Regeln in language-rules.yml
+    batch-size: 2000
   translation:
     # Optional: ohne Schlüssel ist die Übersetzung aus (keine Knöpfe im UI)
     deepl-api-key: ${DEEPL_API_KEY:}

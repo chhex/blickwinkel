@@ -36,6 +36,23 @@
     <!-- Titel, Teaser und Übersetzungs-Knöpfe: eigenes Fragment, damit htmx es austauschen kann -->
     <td th:with="t=${a}, tr=${null}, err=${null}">
         <div th:replace="~{article-text :: text}"></div>
+        <!-- Sprachanalyse (Stufe 1, Regeln in language-rules.yml); Begründung im Tooltip.
+             Sachlich und kein Clickbait: nichts anzeigen, damit die Tabelle ruhig bleibt. -->
+        <div class="lang-score" th:with="ls=${a.score}">
+            <span th:if="${ls.clickbaitShown()}" class="badge lang clickbait"
+                  th:classappend="${ls.clickbait == 'CLICKBAIT'} ? 'strong'"
+                  th:text="${ls.clickbaitLabel()}" th:title="${ls.reasonsFor('Clickbait')}">Clickbait</span>
+            <span th:if="${ls.toneShown()}" class="badge lang tone"
+                  th:classappend="${ls.tone == 'WERTEND'} ? 'strong'"
+                  th:text="${ls.toneLabel()}"
+                  th:title="${ls.reasonsFor('wertend') + (ls.reasonsFor('Meinung').isEmpty() ? '' : ' · ' + ls.reasonsFor('Meinung'))}">wertend</span>
+            <span th:if="${ls.framingLeft > 0}" class="badge lang framing"
+                  th:text="${'Wortwahl links codiert'}" th:title="${ls.reasonsFor('Wortwahl links')}">Wortwahl links codiert</span>
+            <span th:if="${ls.framingRight > 0}" class="badge lang framing"
+                  th:text="${'Wortwahl rechts codiert'}" th:title="${ls.reasonsFor('Wortwahl rechts')}">Wortwahl rechts codiert</span>
+            <small th:if="${!ls.supported}" class="muted"
+                   title="Für diese Sprache gibt es noch keine Regeln, oder die Bewertung läuft noch">nicht bewertet</small>
+        </div>
     </td>
     <td class="col-narrow" th:text="${@fmt.sim(a.similarity)}">0.75</td>
 </tr>

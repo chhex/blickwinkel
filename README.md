@@ -60,7 +60,7 @@ curl 'http://localhost:8080/api/stories?hours=24&minSources=2' | jq
 | `/stories` | Stories mit Quellen-Badges; Suche, Zeitraum oder Datumsbereich, Mindestanzahl Stimmen, Sortierung |
 | `/stories/{id}` | alle Artikel einer Story in der Reihenfolge ihres Erscheinens, der erste als «zuerst» markiert; Filter nach Quelle, Sprache und Land |
 | `/einzelmeldungen` | Artikel ohne zweite Quelle, mit der ähnlichsten fremden Story. Markiert sind Fälle knapp unter dem Schwellwert: das Werkzeug zum Kalibrieren |
-| `/status` | Pipeline-Zähler, Eigenleistung pro Quelle, Zustand jedes Feeds |
+| `/status` | Pipeline-Zähler, Eigenleistung und Sprachanalyse pro Quelle, Zustand jedes Feeds |
 
 **Story-Titel:** der Titel des Artikels, der dem Centroid am nächsten liegt.
 
@@ -92,6 +92,19 @@ Richtung, die Deckkraft den Abstand zur Mitte. **Tendenz links/rechts** erschein
 mit Richtung, wenn mindestens ⅔ davon auf einer Seite liegen (`LeanDistribution`, vorläufige
 Werte). Bewusst nicht «Blindspot»: Eine Schieflage kann Schweigen der einen Seite sein, aber
 ebenso auffällig viel Berichterstattung der anderen. Sie hängt auch von der Quellenauswahl ab.
+
+**Sprachanalyse (Stufe 1):** Jeder Artikel wird nach Regeln aus
+`backend/src/main/resources/language-rules.yml` bewertet: **Clickbait** (Neugier-Wendungen,
+Reizwörter, Ausrufezeichen, Frage als Titel, Zahl am Anfang), **Tonalität** (wertende Wörter,
+Meinungsmarker, Ironie-Anführungszeichen: sachlich · gefärbt · wertend) und **Kampfbegriffe**
+mit Richtung («Asylanten» rechts codiert, «Geflüchtete» links codiert). Jede Bewertung hat eine
+Begründung (Tooltip im Detail). Die Statusseite zeigt die Anteile pro Quelle über 7 Tage.
+Regeln gibt es für Deutsch, Englisch und Spanisch; andere Sprachen bleiben «nicht bewertet».
+**Feintunen:** Regeldatei ändern und deployen; der Job (`ScoringService`) erkennt die neue
+Version am Fingerabdruck der Datei und bewertet alle Artikel neu (reine Textsuche, ohne
+Ollama, 60’000 Artikel in wenigen Sekunden). Grenzen: nur Titel und Teaser, kein Verständnis
+von Zitaten oder Ironie; aussagekräftig im Vergleich der Quellen, nicht beim einzelnen Artikel.
+Bewertet wird immer das Original, nie die Übersetzung.
 
 **Story-Detail:** Das Aktuellste zuerst: Eine Gruppe pro Quelle, geordnet nach ihrem neuesten
 Artikel (Erscheinungszeit laut Feed, ersatzweise Abrufzeit). Sichtbar ist der neueste Artikel
