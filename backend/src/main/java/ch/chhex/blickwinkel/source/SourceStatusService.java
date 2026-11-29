@@ -47,6 +47,51 @@ public class SourceStatusService {
             order by s.country, s.name, f.id
             """;
 
+    /**
+     * Sprachanalyse pro Quelle (article_score). {@code scored}: Artikel mit Regeln für ihre
+     * Sprache; 0 heisst «nicht bewertet» (z.B. Französisch). Anteile beziehen sich darauf.
+     */
+    public record LanguageStats(String code, String name, String section, long scored, long clickbait,
+            long colored, long wertend, long framingLeft, long framingRight) {
+
+        public int clickbaitPercent() {
+            return percent(clickbait);
+        }
+
+        public int coloredPercent() {
+            return percent(colored);
+        }
+
+        public int wertendPercent() {
+            return percent(wertend);
+        }
+
+        private int percent(long n) {
+            return scored == 0 ? 0 : (int) Math.round(100.0 * n / scored);
+        }
+    }
+
+    /** Meiste Clickbait zuerst; nicht bewertete Quellen am Schluss. */
+    private static final String SELECT_LANGUAGE_STATS = """
+            select s.code, s.name, s.section::text as section,
+                   count(*) filter (where sc.supported)                          as scored,
+                   count(*) filter (where sc.clickbait_level = 'CLICKBAIT')      as clickbait,
+                   count(*) filter (where sc.tone_level in ('GEFAERBT', 'WERTEND')) as colored,
+                   count(*) filter (where sc.tone_level = 'WERTEND')            as wertend,
+                   coalesce(sum(sc.framing_left), 0)                            as framing_left,
+                   coalesce(sum(sc.framing_right), 0)                           as framing_right
+            from source s
+            join article a        on a.source_id = s.id
+            join article_score sc on sc.article_id = a.id
+            where s.active
+              and coalesce(a.published_at, a.fetched_at) >= now() - cast(:days || ' days' as interval)
+            group by s.code, s.name, s.section
+            order by count(*) filter (where sc.supported) = 0,
+                     count(*) filter (where sc.clickbait_level = 'CLICKBAIT')::numeric
+                         / greatest(count(*) filter (where sc.supported), 1) desc,
+                     s.name
+            """;
+
     /** Nur geclusterte Artikel: erst dann steht fest, ob sie eine Übernahme sind. */
     private static final String SELECT_OWN_SHARE = """
             select s.code, s.name,
@@ -107,6 +152,23 @@ public class SourceStatusService {
                 .list()
                 .forEach(e -> counts.put(e.getKey(), e.getValue()));
         return counts;
+    }
+
+    /** Sprachanalyse der letzten {@code days} Tage pro Quelle. */
+    public List<LanguageStats> languageStats(int days) {
+        return jdbc.sql(SELECT_LANGUAGE_STATS)
+                .param("days", days)
+                .query((rs, n) -> new LanguageStats(
+                        rs.getString("code"),
+                        rs.getString("name"),
+                        rs.getString("section"),
+                        rs.getLong("scored"),
+                        rs.getLong("clickbait"),
+                        rs.getLong("colored"),
+                        rs.getLong("wertend"),
+                        rs.getLong("framing_left"),
+                        rs.getLong("framing_right")))
+                .list();
     }
 
     /** Eigenleistung der letzten {@code days} Tage, tiefste zuerst. */

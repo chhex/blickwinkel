@@ -1,0 +1,203 @@
+# Sprachanalyse, Stufe 1: Regeln für Clickbait, Tonalität und Kampfbegriffe.
+#
+# Erster Durchgang vom 29.11.2026, zum Feintunen gedacht. Nach jeder Änderung bewertet der
+# Job ALLE Artikel neu (die Regelversion ist ein Fingerabdruck dieser Datei).
+#
+# Schreibweise: Gross/Klein und Akzente egal. Ein Eintrag mit * am Ende ist ein Wortanfang
+# («skandal*» trifft «Skandal», «skandalös»), sonst muss das ganze Wort bzw. die ganze
+# Wendung passen. Jeder Eintrag zählt pro Artikel höchstens einmal.
+#
+#   clickbait.phrases   2 Punkte, nur Titel
+#   clickbait.triggers  1 Punkt, nur Titel
+#   (dazu Form, im Code: Ausrufezeichen, Frage als Titel, Zahl am Anfang: je 1 Punkt)
+#   evaluative          wertende Wörter, 1 Punkt, Titel und Teaser
+#   opinion             Meinungsmarker, 1 Punkt, nur Titel
+#   (dazu Ironie-Anführungszeichen um ein einzelnes Wort im Titel: 1 Punkt)
+#   framing             Kampfbegriffe je Thema, links bzw. rechts codiert; keine Punkte für
+#                       die Tonalität, sondern eigene Zählung mit Richtung. Die neutrale
+#                       Spalte steht nur als Kommentar da.
+#
+# Stufen: Clickbait 0 kein · 1–2 leicht · ab 3 Clickbait; Ton 0 sachlich · 1 gefärbt · ab 2 wertend.
+# Sprachen ohne Regeln (z.B. Französisch) bleiben «nicht bewertet».
+
+languages:
+
+  de:
+    clickbait:
+      phrases:
+        - das steckt dahinter
+        - darum geht es
+        - das müssen sie wissen
+        - das solltest du wissen
+        - sie werden nicht glauben
+        - so reagiert
+        - das sagt
+        - die wahrheit über
+        - was jetzt passiert
+        - alle infos
+      triggers:
+        - schockierend*
+        - unglaublich*
+        - krass*
+        - hammer*
+        - knall*
+        - eklat*
+        - irre          # nicht «irren»: das ist auch ein Verb («Experten irren sich»)
+        - wahnsinn*
+        - klatsche*
+    evaluative:
+      - skandal*
+      - dreist*
+      - peinlich*
+      - absurd*
+      - desaster*
+      - debakel*
+      - fiasko*
+      - endlich
+      - unverschämt*
+      - frechheit*
+      - schande*
+      - katastrophal*
+      - lächerlich*
+      - zumutung*
+    opinion:
+      - muss endlich
+      - darf nicht
+      - es ist zeit
+      - höchste zeit
+      - man sollte
+    framing:
+      migration:   # neutral: Asylsuchende, Migranten
+        left:  [geflüchtete*, schutzsuchende*, irreguläre migration]
+        right: [asylant*, wirtschaftsflüchtling*, asyltourismus, illegale migration]
+      klima:       # neutral: Klimawandel
+        left:  [klimakrise*, klimakatastrophe*]
+        right: [klimahysterie*, klimakleber*, klimasekte*]
+      gender:      # neutral: Gendern
+        left:  [geschlechtergerechte sprache]
+        right: [genderwahn*, gendergaga]
+      rundfunk:    # neutral: Rundfunkbeitrag, Serafe
+        left:  []
+        right: [zwangsgebühr*, staatsfunk*]
+      wohnen:      # neutral: Mietpreise
+        left:  [miethai*, mietenwahnsinn*]
+        right: []
+      soziales:    # neutral: Vermögende, Reform
+        left:  [superreiche*, übergewinn*, sozialabbau*]
+        right: [leistungsträger*, sozialschmarotzer*]
+      eu:          # neutral: Bilaterale III, EU-Verträge
+        left:  [abschottung*]
+        right: [unterwerfungsvertrag*, kolonialvertrag*, fremde richter]
+      bevoelkerung: # neutral: Bevölkerungswachstum
+        left:  []
+        right: [dichtestress*, 10-millionen-schweiz]
+
+  en:
+    clickbait:
+      phrases:
+        - you won't believe
+        - here's why
+        - this is what
+        - what happened next
+        - everything you need to know
+        - the truth about
+        - here's what we know
+      triggers:
+        - shocking
+        - stunning
+        - unbelievable
+        - mind-blowing
+        - epic
+        - slams
+        - destroys
+        - blasts
+        - rips
+    evaluative:
+      - outrageous
+      - disgraceful
+      - shameful
+      - absurd
+      - disastrous
+      - fiasco
+      - debacle
+      - finally
+      - ridiculous
+      - insane
+      - appalling
+    opinion:
+      - must
+      - it's time
+      - we need to
+      - should never
+    framing:
+      migration:   # neutral: migrants, immigrants; «invasion» bewusst weggelassen (Ukraine)
+        left:  [undocumented immigrant*]
+        right: [illegal alien*, illegals]
+      klima:       # neutral: climate change
+        left:  [climate crisis, climate emergency]
+        right: [climate alarmis*, climate hoax]
+      waffen:      # neutral: gun control
+        left:  [gun safety]
+        right: [gun grab]
+      abtreibung:  # neutral: abortion rights
+        left:  [reproductive rights, pro-choice]
+        right: [pro-life, abortion on demand]
+      gender:
+        left:  [gender-affirming care]
+        right: [gender ideology, woke]
+      wahlen:      # neutral: voter ID laws
+        left:  [voter suppression]
+        right: [election integrity]
+      steuern:     # neutral: estate tax
+        left:  []
+        right: [death tax]
+
+  es:
+    clickbait:
+      phrases:
+        - no creerás
+        - esto es lo que
+        - lo que se sabe
+        - te contamos
+        - la razón por la que
+        - así reaccionó
+        - todo lo que debes saber
+      triggers:
+        - impactante*
+        - increíble*
+        - brutal*
+        - insólito*
+        - arrasa
+        - estalla
+        - carga contra
+        - revienta
+    evaluative:
+      - escandalos*
+      - vergonzos*
+      - bochornos*
+      - desastre*
+      - fiasco*
+      - absurd*
+      - por fin
+      - indignante*
+      - demoledor*
+      - ridícul*
+      - inaceptable*
+    opinion:
+      - hay que
+      - es hora de
+      - debe dejar
+      - no puede seguir
+    framing:
+      migration:   # neutral: migrantes
+        left:  [indocumentado*, personas migrantes]
+        right: [ilegales, inmigración ilegal, invasión migratoria]
+      gewalt:
+        left:  [violencia machista, violencia de género]
+        right: [violencia intrafamiliar]
+      wohnen:      # neutral: ocupación
+        left:  []
+        right: [okupa*]
+      politik:     # «ultraderecha» unsicher: auch EFE benutzt es
+        left:  [ultraderecha, facha*]
+        right: [rojos, comunistas, izquierda radical]

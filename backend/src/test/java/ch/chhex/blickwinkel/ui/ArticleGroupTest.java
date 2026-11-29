@@ -13,6 +13,7 @@ import ch.chhex.blickwinkel.source.Ownership;
 import ch.chhex.blickwinkel.source.SourceCatalog;
 import ch.chhex.blickwinkel.source.SourceInfo;
 import ch.chhex.blickwinkel.story.LeanDistribution;
+import ch.chhex.blickwinkel.story.LanguageScore;
 import ch.chhex.blickwinkel.story.StoryQueryService.StoryArticle;
 
 class ArticleGroupTest {
@@ -21,7 +22,7 @@ class ArticleGroupTest {
 
     private static StoryArticle art(long id, String code, String copyOf) {
         return new StoryArticle(id, code, code, "NEWS", "CH", "de", "t" + id, null, "u" + id,
-                T.plusMinutes(id), null, copyOf);
+                T.plusMinutes(id), null, copyOf, LanguageScore.NONE);
     }
 
     @Test

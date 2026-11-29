@@ -440,3 +440,24 @@ a.seg:hover {
     color: var(--pico-mark-color);
     cursor: help;
 }
+
+/* Sprachanalyse im Story-Detail: unaufdringlich, «strong» für die deutliche Stufe */
+.lang-score {
+    margin-top: 0.3rem;
+}
+
+.badge.lang {
+    cursor: help;
+    background: transparent;
+    border: 1px solid var(--pico-muted-border-color);
+    color: var(--pico-muted-color);
+}
+
+.badge.lang.strong {
+    border-color: var(--pico-del-color);
+    color: var(--pico-del-color);
+}
+
+.badge.lang.framing {
+    border-style: dashed;
+}

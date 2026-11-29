@@ -60,7 +60,7 @@ public class StoryQueryService {
      */
     public record StoryArticle(long id, String sourceCode, String source, String section, String country,
             String language, String title, String teaser, String url, OffsetDateTime publishedAt,
-            Float similarity, String copyOfSource) {
+            Float similarity, String copyOfSource, LanguageScore score) {
 
         /** Übernommen: (fast) gleicher Titel wie ein früherer Artikel von {@link #copyOfSource}. */
         public boolean copy() {
@@ -165,11 +165,14 @@ public class StoryQueryService {
             select a.id, src.code as source_code, src.name as source_name, src.section::text as section,
                    src.country, trim(a.language) as language, a.title, a.teaser, a.url,
                    coalesce(a.published_at, a.fetched_at) as article_time, a.similarity,
-                   cs.name as copy_of_source
+                   cs.name as copy_of_source,
+                   sc.supported as sc_supported, sc.clickbait_level as sc_clickbait, sc.tone_level as sc_tone,
+                   sc.framing_left as sc_left, sc.framing_right as sc_right, sc.reasons as sc_reasons
             from article a
             join source src on src.id = a.source_id
             left join article c  on c.id = a.copy_of
             left join source  cs on cs.id = c.source_id
+            left join article_score sc on sc.article_id = a.id
             where a.story_id = :id
             order by article_time, a.id
             """;
@@ -353,7 +356,14 @@ public class StoryQueryService {
                         rs.getString("url"),
                         rs.getObject("article_time", OffsetDateTime.class),
                         nullableFloat(rs, "similarity"),
-                        rs.getString("copy_of_source")))
+                        rs.getString("copy_of_source"),
+                        LanguageScore.of(
+                                (Boolean) rs.getObject("sc_supported"),
+                                rs.getString("sc_clickbait"),
+                                rs.getString("sc_tone"),
+                                rs.getInt("sc_left"),
+                                rs.getInt("sc_right"),
+                                rs.getString("sc_reasons"))))
                 .list();
     }
 

@@ -57,6 +57,42 @@
         </table>
     </div>
 
+    <h2>Sprache</h2>
+    <p class="muted">
+        Sprachanalyse der letzten 7 Tage (Stufe 1, Regeln in <code>language-rules.yml</code>):
+        Anteil Clickbait und Anteil gefärbter oder wertender Artikel, dazu die Zahl der Kampfbegriffe
+        nach Richtung. Nur Titel und Teaser, ohne Verständnis von Zitaten oder Ironie: aussagekräftig
+        im Vergleich der Quellen, nicht beim einzelnen Artikel.
+    </p>
+    <div class="overflow-auto" th:unless="${languageStats.isEmpty()}">
+        <table class="lang-stats">
+            <thead>
+            <tr>
+                <th>Quelle</th>
+                <th title="Ab 3 Punkten: Neugier-Wendungen, Reizwörter, Ausrufezeichen, Frage als Titel">Clickbait</th>
+                <th title="Gefärbt (1 Punkt) oder wertend (ab 2): wertende Wörter, Meinungsmarker">gefärbt / wertend</th>
+                <th title="Kampfbegriffe: links codiert / rechts codiert">Wortwahl L / R</th>
+                <th>bewertet</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="l : ${languageStats}">
+                <td>
+                    <strong th:text="${l.name}">Watson</strong>
+                    <span th:if="${l.section == 'OPINION'}" class="badge opinion">Meinung</span>
+                </td>
+                <th:block th:if="${l.scored > 0}">
+                    <td th:text="${l.clickbaitPercent()} + ' %'">12 %</td>
+                    <td th:text="${l.coloredPercent()} + ' % / ' + ${l.wertendPercent()} + ' %'">20 % / 5 %</td>
+                    <td th:text="${l.framingLeft} + ' / ' + ${l.framingRight}">3 / 1</td>
+                    <td><small class="muted" th:text="${@fmt.count(l.scored)}">812</small></td>
+                </th:block>
+                <td th:if="${l.scored == 0}" colspan="4"><small class="muted">nicht bewertet (keine Regeln für die Sprache)</small></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
     <h2>Feeds</h2>
     <div class="overflow-auto">
         <table class="striped">

@@ -15,6 +15,18 @@ erDiagram
     source ||--o{ article : "liefert"
     source_feed |o--o{ article : "brachte zuerst"
     story |o--o{ article : "bündelt"
+    article ||--o| article_score : "Sprachanalyse"
+
+    article_score {
+        bigint article_id PK, FK
+        text rules_version "Fingerabdruck von language-rules.yml"
+        boolean supported "false: keine Regeln für die Sprache"
+        text clickbait_level "KEIN, LEICHT, CLICKBAIT"
+        text tone_level "SACHLICH, GEFAERBT, WERTEND"
+        int framing_left "Kampfbegriffe links codiert"
+        int framing_right "Kampfbegriffe rechts codiert"
+        text reasons "Begründung, eine pro Zeile"
+    }
 
     source {
         bigint id PK
