@@ -47,10 +47,11 @@ public class StoryQueryService {
      * @param voiceCount     Quellen mit mindestens einem eigenen (nicht übernommenen) Artikel
      * @param sources        Codes aller beteiligten Quellen, nach Name sortiert
      * @param copyOnly       Codes der Quellen, die in dieser Story nur Übernommenes bringen
+     * @param distribution   Stimmen nach Ausrichtung ihrer Quelle
      */
     public record StorySummary(long id, String title, long titleArticleId, String titleLanguage,
             OffsetDateTime firstSeenAt, OffsetDateTime lastSeenAt, int articleCount, int sourceCount,
-            int voiceCount, List<String> sources, List<String> copyOnly) {
+            int voiceCount, List<String> sources, List<String> copyOnly, LeanDistribution distribution) {
     }
 
     /**
@@ -89,12 +90,21 @@ public class StoryQueryService {
     private static final String SELECT_SUMMARIES = """
             with candidates as (
                 select st.id, st.first_seen_at, st.last_seen_at, st.article_count, st.centroid,
-                       c.source_count, c.voice_count
+                       c.*
                 from story st
                 cross join lateral (
                     select count(distinct a.source_id) as source_count,
-                           count(distinct a.source_id) filter (where a.copy_of is null) as voice_count
+                           count(distinct a.source_id) filter (where a.copy_of is null) as voice_count,
+                           -- Stimmen nach Ausrichtung (LeanDistribution)
+                           count(distinct a.source_id) filter (where a.copy_of is null and x.lean = 'LINKS')        as v_links,
+                           count(distinct a.source_id) filter (where a.copy_of is null and x.lean = 'MITTE_LINKS')  as v_mitte_links,
+                           count(distinct a.source_id) filter (where a.copy_of is null and x.lean = 'MITTE')        as v_mitte,
+                           count(distinct a.source_id) filter (where a.copy_of is null and x.lean = 'MITTE_RECHTS') as v_mitte_rechts,
+                           count(distinct a.source_id) filter (where a.copy_of is null and x.lean = 'RECHTS')       as v_rechts,
+                           count(distinct a.source_id) filter (where a.copy_of is null and x.lean = 'KEINE')        as v_keine,
+                           count(distinct a.source_id) filter (where a.copy_of is null and x.lean is null)          as v_unbekannt
                     from article a
+                    join source x on x.id = a.source_id
                     where a.story_id = st.id
                 ) c
                 where st.last_seen_at  >= :from
@@ -117,6 +127,7 @@ public class StoryQueryService {
                 limit :limit
             )
             select s.id, s.first_seen_at, s.last_seen_at, s.article_count, s.source_count, s.voice_count,
+                   s.v_links, s.v_mitte_links, s.v_mitte, s.v_mitte_rechts, s.v_rechts, s.v_keine, s.v_unbekannt,
                    t.title, t.title_article_id, t.title_language, src.codes, src.copy_only
             from selected s
             cross join lateral (
@@ -255,7 +266,15 @@ public class StoryQueryService {
                         rs.getInt("source_count"),
                         rs.getInt("voice_count"),
                         splitNames(rs.getString("codes")),
-                        splitNames(rs.getString("copy_only"))))
+                        splitNames(rs.getString("copy_only")),
+                        new LeanDistribution(
+                                rs.getInt("v_links"),
+                                rs.getInt("v_mitte_links"),
+                                rs.getInt("v_mitte"),
+                                rs.getInt("v_mitte_rechts"),
+                                rs.getInt("v_rechts"),
+                                rs.getInt("v_keine"),
+                                rs.getInt("v_unbekannt"))))
                 .list();
     }
 

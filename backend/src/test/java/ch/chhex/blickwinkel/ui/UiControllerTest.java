@@ -41,6 +41,7 @@ import ch.chhex.blickwinkel.source.SourceStatusService;
 import ch.chhex.blickwinkel.source.SourceStatusService.FeedStatus;
 import ch.chhex.blickwinkel.source.SourceStatusService.OwnShare;
 import ch.chhex.blickwinkel.source.SourceStatusService.SourceOption;
+import ch.chhex.blickwinkel.story.LeanDistribution;
 import ch.chhex.blickwinkel.story.StoryFilter;
 import ch.chhex.blickwinkel.translation.TitleTranslationService;
 import ch.chhex.blickwinkel.translation.TitleTranslationService.TitleRef;
@@ -96,7 +97,9 @@ class UiControllerTest {
         when(stories.search(any())).thenReturn(List.of(
                 new StorySummary(505, "Bundesrat erhöht Armeebudget", 2, "de", T, T.plusHours(7), 4, 3, 2,
                         // watson fehlt bewusst im Katalog: Platzhalter mit Code; bringt nur Übernommenes
-                        List.of("nzz", "srf", "watson"), List.of("watson"))));
+                        List.of("nzz", "srf", "watson"), List.of("watson"),
+                        // 2 mitte-links, 1 links, 1 mitte-rechts: 3 von 4 links der Mitte -> Tendenz links
+                        new LeanDistribution(1, 2, 0, 1, 0, 1, 0))));
 
         when(titleTranslations.translate(any(), any())).thenReturn(TitleTranslations.NONE);
         when(titleTranslations.translate(any(), eq("en"))).thenReturn(new TitleTranslations("en",
@@ -456,6 +459,30 @@ class UiControllerTest {
                 .andExpect(content().string(containsString("110 von 507")))
                 // ohne Artikel keine Division durch null
                 .andExpect(content().string(containsString(">0 %<")));
+    }
+
+    @Test
+    void uebersichtZeigtVerteilungUndTendenz() throws Exception {
+        mvc.perform(get("/stories"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(">Tendenz links<")))
+                .andExpect(content().string(containsString("class=\"lean-dist\"")))
+                // Abschnitte links -> rechts, Breite in Prozent der Stimmen mit Richtung
+                .andExpect(content().string(containsString("style=\"width: 25.0%\"")))
+                .andExpect(content().string(containsString("style=\"width: 50.0%\"")))
+                .andExpect(content().string(containsString(
+                        "title=\"Stimmen: 1 links, 2 mitte-links, 1 mitte-rechts · 1 ohne Richtung\"")));
+    }
+
+    @Test
+    void detailZeigtVerteilungMitBeschriftung() throws Exception {
+        // Story 606: SRF (mitte-links) ist die einzige Stimme mit Richtung, Infobae ist nicht eingeordnet
+        mvc.perform(get("/stories/606"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"lean-dist large\"")))
+                .andExpect(content().string(containsString(">M-L 1<")))
+                .andExpect(content().string(containsString("Stimmen: 1 mitte-links · 1 nicht eingeordnet")))
+                .andExpect(content().string(not(containsString(">Tendenz "))));
     }
 
     @Test

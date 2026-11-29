@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Verteilung der Stimmen einer Story nach Ausrichtung. Erwartet: d (LeanDistribution),
+  large (true = Detail mit Beschriftung).
+
+  Divergierender Balken: Von der Mittellinie wächst links nach links, rechts nach rechts; die
+  Mitte-Stimmen teilen sich auf beide Hälften. Eine Hälfte ist so weit gefüllt, wie ihr Anteil
+  an den Stimmen mit Richtung beträgt. Bewusst ohne Parteifarben: Position = Richtung,
+  Deckkraft = Abstand zur Mitte. Ohne Stimmen mit Richtung erscheint kein Balken.
+-->
+<div th:fragment="bar(d, large)" class="lean-dist" th:classappend="${large} ? 'large'"
+     th:if="${d.directional() > 0}" th:title="${d.describe()}">
+    <div class="lean-bar">
+        <div class="half left">
+            <span th:each="seg : ${d.leftHalf()}" class="seg" th:classappend="${'d' + seg.distance()}"
+                  th:style="${'width: ' + #numbers.formatDecimal(seg.percent(), 1, 1, 'POINT') + '%'}"
+                  th:attr="aria-label=${seg.count() + ' ' + seg.label()}"><small th:if="${large and seg.labeled()}"
+                  th:text="${seg.shortLabel() + ' ' + seg.count()}">M-L 3</small></span>
+        </div>
+        <div class="half right">
+            <span th:each="seg : ${d.rightHalf()}" class="seg" th:classappend="${'d' + seg.distance()}"
+                  th:style="${'width: ' + #numbers.formatDecimal(seg.percent(), 1, 1, 'POINT') + '%'}"
+                  th:attr="aria-label=${seg.labeled() ? seg.count() + ' ' + seg.label() : null}"><small
+                  th:if="${large and seg.labeled()}" th:text="${seg.shortLabel() + ' ' + seg.count()}">M-R 1</small></span>
+        </div>
+    </div>
+    <p class="lean-dist-legend" th:if="${large}">
+        <small class="muted">
+            <span>← links</span>
+            <span th:text="${d.describe()}">Stimmen: 2 links, 3 mitte-links, 4 mitte</span>
+            <span>rechts →</span>
+        </small>
+    </p>
+</div>
+
+<!-- Tendenz als Markierung; erscheint nur, wenn eine Seite deutlich überwiegt -->
+<span th:fragment="tendency(d)" th:if="${d.tendency() != null}" class="badge tendency"
+      th:text="${'Tendenz ' + d.tendency()}"
+      th:title="${'Mindestens ⅔ der Stimmen mit Richtung liegen ' + d.tendency() + ' der Mitte. Kann Schweigen der anderen Seite sein oder auffällig viel Berichterstattung dieser Seite; hängt auch von der Quellenauswahl ab.'}">Tendenz links</span>
+
+</body>
+</html>

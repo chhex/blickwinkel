@@ -85,6 +85,14 @@ durcheinander. Die Titel-Trigramme trennen sauber: Übernahmen 0.92–1.00, eige
 Übersetzungen gelten bewusst nicht als Übernahme. Bei Agenturmeldungen gilt, wer zuerst
 publiziert, als Original.
 
+**Verteilung und Tendenz:** Ein Balken pro Story zeigt die Stimmen nach Ausrichtung ihrer
+Quelle. Er divergiert von der Mitte aus: links wächst nach links, rechts nach rechts, die
+Mitte-Stimmen teilen sich auf beide Hälften. Bewusst ohne Parteifarben; die Position zeigt die
+Richtung, die Deckkraft den Abstand zur Mitte. **Tendenz links/rechts** erscheint ab 3 Stimmen
+mit Richtung, wenn mindestens ⅔ davon auf einer Seite liegen (`LeanDistribution`, vorläufige
+Werte). Bewusst nicht «Blindspot»: Eine Schieflage kann Schweigen der einen Seite sein, aber
+ebenso auffällig viel Berichterstattung der anderen. Sie hängt auch von der Quellenauswahl ab.
+
 **Story-Detail:** Die Artikel stehen in zeitlicher Reihenfolge (Erscheinungszeit laut Feed,
 ersatzweise Abrufzeit). So sieht man, wer zuerst berichtet hat und wer nachzieht. Jede Quelle
 steht an der Stelle ihres ersten Artikels, weitere Artikel derselben Quelle sind eingeklappt

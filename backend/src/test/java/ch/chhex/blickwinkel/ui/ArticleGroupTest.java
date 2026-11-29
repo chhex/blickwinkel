@@ -7,6 +7,12 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import ch.chhex.blickwinkel.source.Lean;
+import ch.chhex.blickwinkel.source.LeanSource;
+import ch.chhex.blickwinkel.source.Ownership;
+import ch.chhex.blickwinkel.source.SourceCatalog;
+import ch.chhex.blickwinkel.source.SourceInfo;
+import ch.chhex.blickwinkel.story.LeanDistribution;
 import ch.chhex.blickwinkel.story.StoryQueryService.StoryArticle;
 
 class ArticleGroupTest {
@@ -44,5 +50,24 @@ class ArticleGroupTest {
                 art(2, "baz", "Tages-Anzeiger"),
                 art(3, "baz", null),
                 art(4, "srf", null))));
+    }
+
+    @Test
+    void verteilungNurAusStimmen() {
+        var catalog = new SourceCatalog.Snapshot(java.util.Map.of(
+                "tagesanzeiger", info("tagesanzeiger", Lean.MITTE_LINKS),
+                "baz", info("baz", Lean.MITTE_RECHTS),
+                "srf", info("srf", Lean.MITTE_LINKS)));
+        // BaZ bringt nur die Übernahme: zählt nicht, also 2 mitte-links, 0 mitte-rechts
+        var d = ArticleGroup.distribution(List.of(
+                art(1, "tagesanzeiger", null),
+                art(2, "baz", "Tages-Anzeiger"),
+                art(3, "srf", null),
+                art(4, "unbekannt", null)), catalog);
+        assertEquals(new LeanDistribution(0, 2, 0, 0, 0, 0, 1), d);
+    }
+
+    private static SourceInfo info(String code, Lean lean) {
+        return new SourceInfo(code, code, "CH", "de", "NEWS", Ownership.PRIVAT, lean, LeanSource.EIGENE, null, null);
     }
 }

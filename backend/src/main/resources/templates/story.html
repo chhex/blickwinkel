@@ -14,8 +14,10 @@
                     title="Quellen mit eigenem Artikel; Übernahmen (Agentur, Mantelteil) zählen nicht">3 Stimmen</strong>
             <span th:text="' · ' + ${sourceTotal} + ' Quellen · ' + ${total} + ' Artikel · ' + ${@fmt.span(story.firstSeenAt, story.lastSeenAt)}">
                 · 4 Quellen · 9 Artikel · 01.11. 16:33 – 23:35</span>
+            <span th:replace="~{fragments/distribution :: tendency(${distribution})}"></span>
         </p>
     </hgroup>
+    <div th:replace="~{fragments/distribution :: bar(${distribution}, true)}"></div>
 
     <!--
       Filter wie auf der Übersicht: htmx lädt bei jeder Änderung nur die Tabelle neu und
