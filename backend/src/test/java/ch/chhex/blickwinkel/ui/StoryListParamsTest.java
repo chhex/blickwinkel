@@ -48,6 +48,13 @@ class StoryListParamsTest {
     }
 
     @Test
+    void trendNurOhneDatumsbereich() {
+        assertEquals(ch.chhex.blickwinkel.story.StorySort.TREND, StoryListParams.of(6, null, null, 3, null, "trend").sort());
+        assertEquals(ch.chhex.blickwinkel.story.StorySort.NEU,
+                StoryListParams.of(0, LocalDate.of(2026, 11, 1), null, 3, null, "trend").sort());
+    }
+
+    @Test
     void ungueltigeWerteFallenAufStandard() {
         var p = StoryListParams.of(0, null, null, 0, "  ", null);
         assertEquals(StoryListParams.DEFAULT_HOURS, p.hours());

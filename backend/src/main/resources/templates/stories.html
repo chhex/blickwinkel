@@ -81,6 +81,9 @@
                 <span th:text="' · ' + ${s.sourceCount == 1 ? '1 Quelle' : s.sourceCount + ' Quellen'} + ' · ' + ${s.articleCount} + ' Artikel · ' + ${@fmt.span(s.firstSeenAt, s.lastSeenAt)}">
                     · 4 Quellen · 9 Artikel · 01.11. 16:33 – 23:35</span>
                 <span th:replace="~{fragments/distribution :: tendency(${s.distribution})}"></span>
+                <span th:if="${trendVisible and s.trending()}" class="badge trend"
+                      th:text="${'▲ +' + s.newVoices + ' in ' + trendWindow}"
+                      th:title="${s.newVoices + ' Redaktionen sind in den letzten ' + trendWindow + ' neu mit einem eigenen Artikel eingestiegen'}">▲ +4 in 3 h</span>
             </p>
             <div th:replace="~{fragments/distribution :: bar(${s.distribution}, false, '')}"></div>
             <p class="badges">

@@ -12,6 +12,8 @@ public enum StorySort {
     NEU("neu", "Neueste zuerst", "last_seen_at desc, id desc"),
     /** Unabhängige Stimmen zuerst; Übernahmen (Agentur, Mantelteil) zählen nicht doppelt. */
     STIMMEN("stimmen", "Meiste Stimmen", "voice_count desc, source_count desc, last_seen_at desc, id desc"),
+    /** Neue Stimmen in den letzten Stunden zuerst (siehe {@link Trend}); nur ohne Datumsbereich sinnvoll. */
+    TREND("trend", "Im Trend", "new_voices desc, voice_count desc, last_seen_at desc, id desc"),
     ARTIKEL("artikel", "Meiste Artikel", "article_count desc, last_seen_at desc, id desc"),
     ALT("alt", "Älteste zuerst", "first_seen_at asc, id asc");
 
