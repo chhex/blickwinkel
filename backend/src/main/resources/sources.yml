@@ -362,3 +362,85 @@ blickwinkel:
       owner: "Rossiya Segodnya (russischer Staat)"
       feed-urls:
         - https://mundo.sputniknews.com/export/rss2/archive/index.xml
+
+    # --- Wirtschaft ---
+    # Im Ton oft sachlicher; die Links-rechts-Achse passt schlecht, die meisten sind
+    # wirtschaftsliberal (steht in der note). Einordnung: eigene Einschätzung, 29.11.2026.
+    # Geprüft 29.11.2026. Nicht aufgenommen: Les Echos (503, Bot-Schutz), Economic Times
+    # und CNBC (viele Börsenmeldungen), Reuters/Bloomberg (keine öffentlichen Feeds).
+    - code: finews
+      name: finews.ch
+      country: CH
+      language: de
+      section: NEWS
+      ownership: privat
+      lean: mitte
+      note: "Finanzplatz Schweiz"
+      owner: "finews.ch AG (unabhängig)"
+      feed-urls:
+        - https://www.finews.ch/?format=feed&type=rss
+    - code: economist
+      name: The Economist
+      country: GB
+      language: en
+      section: NEWS
+      ownership: privat
+      lean: mitte
+      note: "wirtschaftsliberal; nur Ressort Finance & Economics"
+      owner: "Economist Group (Exor/Agnelli)"
+      feed-urls:
+        - https://www.economist.com/finance-and-economics/rss.xml
+    - code: handelsblatt
+      name: Handelsblatt
+      country: DE
+      language: de
+      section: NEWS
+      ownership: privat
+      lean: mitte
+      note: "wirtschaftsliberal"
+      owner: "DvH Medien (von Holtzbrinck)"
+      feed-urls:
+        - https://www.handelsblatt.com/contentexport/feed/schlagzeilen
+    - code: expansion-es
+      name: Expansión
+      country: ES
+      language: es
+      section: NEWS
+      ownership: privat
+      lean: mitte-rechts
+      note: "wirtschaftsliberal"
+      owner: "Unidad Editorial (RCS MediaGroup)"
+      feed-urls:
+        - https://e00-expansion.uecdn.es/rss/portada.xml
+    - code: dw-business
+      name: DW Business
+      country: DE
+      language: en
+      section: NEWS
+      ownership: oeffentlich
+      lean: mitte
+      note: "Steuergeld, gesetzlich unabhängig; nur Ressort Business"
+      owner: "Deutsche Welle (Bund)"
+      feed-urls:
+        - https://rss.dw.com/rdf/rss-en-bus
+    - code: nikkei-asia
+      name: Nikkei Asia
+      country: JP
+      language: en
+      section: NEWS
+      ownership: privat
+      lean: mitte
+      owner: "Nikkei Inc. (auch Besitzer der FT)"
+      feed-urls:
+        - https://asia.nikkei.com/rss/feed/nar
+    - code: scmp-business
+      name: South China Morning Post
+      country: HK
+      language: en
+      section: NEWS
+      ownership: privat
+      lean: mitte
+      note: "Unabhängigkeit seit dem Kauf durch Alibaba 2016 umstritten; nur Ressort Business"
+      owner: "Alibaba Group"
+      feed-urls:
+        - https://www.scmp.com/rss/92/feed
