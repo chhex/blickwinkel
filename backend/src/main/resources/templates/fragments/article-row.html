@@ -37,8 +37,9 @@
     <td th:with="t=${a}, tr=${null}, err=${null}">
         <div th:replace="~{article-text :: text}"></div>
         <!-- Sprachanalyse (Stufe 1, Regeln in language-rules.yml); Begründung im Tooltip.
-             Sachlich und kein Clickbait: nichts anzeigen, damit die Tabelle ruhig bleibt. -->
-        <div class="lang-score" th:with="ls=${a.score}">
+             Sachlich und kein Clickbait: nichts anzeigen, damit die Tabelle ruhig bleibt.
+             Ganz ausgeblendet bei Rubriken ohne Sprachanalyse und sensiblen Themen (languageShown). -->
+        <div class="lang-score" th:with="ls=${a.score}" th:if="${languageShown != false}">
             <span th:if="${ls.clickbaitShown()}" class="badge lang clickbait"
                   th:classappend="${ls.clickbait == 'CLICKBAIT'} ? 'strong'"
                   th:text="${ls.clickbaitLabel()}" th:title="${ls.reasonsFor('Clickbait')}">Clickbait</span>

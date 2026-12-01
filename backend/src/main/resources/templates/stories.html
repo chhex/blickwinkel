@@ -57,6 +57,16 @@
                         th:text="${#strings.toUpperCase(l)}" th:selected="${l == titel}">DE</option>
             </select>
         </label>
+        <!-- Rubriken: nur wenn kategorisiert wird. Angekreuzt heisst «nur diese»; nichts = alle,
+             auch noch nicht kategorisierte (z.B. Einzelmeldungen) -->
+        <fieldset class="rubrics" th:unless="${rubrics.isEmpty()}">
+            <legend>Rubrik</legend>
+            <label th:each="r : ${rubrics}">
+                <input type="checkbox" name="rubrik" th:value="${r.code()}"
+                       th:checked="${rubrikSelected.contains(r.code())}">
+                <span th:text="${r.label()}">Politik</span>
+            </label>
+        </fieldset>
     </form>
 
     <section id="list" th:fragment="list">
@@ -77,6 +87,11 @@
                th:text="${titles.of(s.titleArticleId, s.title)}"
                th:title="${titles.translated(s.titleArticleId)} ? ${'Original: ' + s.title}">Titel</a>
             <p class="meta">
+                <span th:if="${s.category != null}" class="badge rubric"
+                      th:text="${s.category.rubric().label()}"
+                      th:title="${s.category.reason()}">Politik</span>
+                <span th:if="${s.category != null and s.category.sensitive()}" class="badge sensitive"
+                      title="Sensibles Thema: Sprachanalyse ausgeblendet">sensibel</span>
                 <strong th:text="${s.voiceCount == 1 ? '1 Stimme' : s.voiceCount + ' Stimmen'}">3 Stimmen</strong>
                 <span th:text="' · ' + ${s.sourceCount == 1 ? '1 Quelle' : s.sourceCount + ' Quellen'} + ' · ' + ${s.articleCount} + ' Artikel · ' + ${@fmt.span(s.firstSeenAt, s.lastSeenAt)}">
                     · 4 Quellen · 9 Artikel · 01.11. 16:33 – 23:35</span>

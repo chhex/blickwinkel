@@ -35,6 +35,40 @@
         </table>
     </div>
 
+    <h2>Rubriken</h2>
+    <th:block th:with="c=${categories}">
+        <p class="muted" th:unless="${c.available}">
+            Nicht eingerichtet: ohne API-Schlüssel gibt es keine Rubriken, und die Sprachanalyse
+            erscheint überall.
+        </p>
+        <th:block th:if="${c.available}">
+            <p class="muted">
+                Jede Story mit mindestens 2 Stimmen bekommt eine Rubrik (<span th:text="${c.version}">anthropic/…</span>,
+                alle 15 Minuten, erneut wenn sie sich verdoppelt hat). Bei Sport, Kultur, Vermischtem und
+                sensiblen Themen wird die Sprachanalyse ausgeblendet.
+            </p>
+            <div class="overflow-auto" th:unless="${c.rubrics.isEmpty()}">
+                <table>
+                    <thead><tr><th>Rubrik (Stories der letzten 7 Tage)</th><th>Stories</th><th>davon sensibel</th></tr></thead>
+                    <tbody>
+                    <tr th:each="r : ${c.rubrics}">
+                        <td th:text="${r.rubric.label()}">Politik</td>
+                        <td th:text="${r.stories}">120</td>
+                        <td th:text="${r.sensitive}">3</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p>
+                <small th:text="${'Letzte 30 Tage: ' + c.runs30d + ' Anfragen, ' + c.stories30d + ' Stories, $'
+                        + #numbers.formatDecimal(c.cost30d, 1, 4, 'POINT')
+                        + (c.errors30d > 0 ? ', ' + c.errors30d + ' Fehler' : '')}">Letzte 30 Tage: …</small>
+                <br th:if="${c.lastError != null}">
+                <small class="error-text" th:if="${c.lastError != null}" th:text="${'Letzter Fehler: ' + c.lastError}">Fehler</small>
+            </p>
+        </th:block>
+    </th:block>
+
     <h2>Probelauf</h2>
     <p th:if="${error}" class="error-text" th:text="${error}">Fehler</p>
     <form th:each="j : ${probeJudges}" method="post" th:action="@{/status/gutachter/probelauf}"

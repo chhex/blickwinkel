@@ -58,10 +58,9 @@ blickwinkel:
     deepl-api-key: ${DEEPL_API_KEY:}
     deepl-base-url:           # leer = automatisch (":fx"-Schlüssel -> api-free.deepl.com)
     target-languages: [de, en, es]
-  judge:
-    probe-size: 50      # Artikel pro Probelauf (/status/gutachter)
+  llm:
+    # Anbieter für Gutachter und Kategorisierer; ohne Schlüssel aus (dann nur die Regeln, keine Rubriken)
     anthropic:
-      # Optional: ohne Schlüssel ist der Anthropic-Gutachter aus (Probelauf-Knopf deaktiviert)
       api-key: ${ANTHROPIC_API_KEY:}
       base-url: https://api.anthropic.com
       api-version: "2023-06-01"
@@ -69,10 +68,23 @@ blickwinkel:
       label: Claude Haiku 5.5
       effort: low
       disable-thinking: false
-      batch-size: 25    # Artikel pro Anfrage
       max-tokens: 8000
       input-price-per-mtok: 0.10    # US-Dollar, Stand 12/2026, nur für die Kostenanzeige
       output-price-per-mtok: 0.50
+  judge:
+    provider: anthropic
+    probe-size: 50      # Artikel pro Probelauf (/status/gutachter)
+    batch-size: 25      # Artikel pro Anfrage
+  categorizer:
+    provider: anthropic
+    interval: PT15M
+    batch-size: 50      # Stories pro Anfrage
+    max-batches-per-run: 4
+    min-voices: 2       # Einzelmeldungen werden nicht kategorisiert
+    window: PT48H       # nur Stories mit Artikeln in diesem Zeitraum
+    regrow-factor: 2.0  # erneut kategorisieren, wenn die Story sich verdoppelt hat
+    # Sprach-Badges nur bei diesen Rubriken und nie bei sensiblen Stories (Tod, Unglück mit Opfern)
+    judged-rubrics: [politik, wirtschaft, gesellschaft, wissenschaft, unglueck]
 
 logging:
   level:

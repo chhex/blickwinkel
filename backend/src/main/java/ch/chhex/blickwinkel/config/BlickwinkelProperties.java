@@ -16,7 +16,9 @@ public record BlickwinkelProperties(
         Embedding embedding,
         Clustering clustering,
         Translation translation,
+        Llm llm,
         Judge judge,
+        Categorizer categorizer,
         List<SourceDefinition> sources) {
 
     public record Ingest(Duration timeout, int teaserMaxLength, String userAgent) {
@@ -42,21 +44,35 @@ public record BlickwinkelProperties(
     public record Translation(String deeplApiKey, String deeplBaseUrl, List<String> targetLanguages) {
     }
 
-    /**
-     * Gutachter für die Sprache der Artikel. {@code probeSize}: so viele Artikel bewertet ein
-     * Probelauf. Ohne {@code anthropic.apiKey} ist der Anthropic-Gutachter aus.
-     */
-    public record Judge(int probeSize, Anthropic anthropic) {
+    /** Sprachmodell-Anbieter; jeder ist ohne API-Schlüssel aus. Weitere Anbieter kommen hierher. */
+    public record Llm(Anthropic anthropic) {
     }
 
     /**
-     * Claude über die Messages API. {@code effort}: low/medium/high; {@code batchSize}: Artikel
-     * pro Anfrage; Preise in US-Dollar pro Million Tokens, nur für die Kostenanzeige.
-     * {@code disableThinking}: Denken explizit ausschalten (spart Tokens, bei low kaum nötig).
+     * Claude über die Messages API. {@code effort}: low/medium/high; Preise in US-Dollar pro
+     * Million Tokens, nur für die Kostenanzeige. {@code disableThinking}: Denken explizit
+     * ausschalten (spart Tokens, bei low kaum nötig).
      */
     public record Anthropic(String apiKey, String baseUrl, String apiVersion, String model, String label,
-            String effort, boolean disableThinking, int batchSize, int maxTokens,
+            String effort, boolean disableThinking, int maxTokens,
             double inputPricePerMtok, double outputPricePerMtok) {
+    }
+
+    /**
+     * Gutachter für die Sprache der Artikel. {@code provider}: welcher Anbieter aus {@link Llm};
+     * {@code probeSize}: Artikel pro Probelauf; {@code batchSize}: Artikel pro Anfrage.
+     */
+    public record Judge(String provider, int probeSize, int batchSize) {
+    }
+
+    /**
+     * Rubrik und Sensibilität pro Story. {@code provider}: Anbieter aus {@link Llm};
+     * kategorisiert werden Stories mit mindestens {@code minVoices} Stimmen, die innerhalb von
+     * {@code window} zuletzt Artikel bekamen; erneut, wenn sie auf das {@code regrowFactor}-fache
+     * gewachsen sind. Sprach-Badges erscheinen nur bei {@code judgedRubrics} und nie bei sensiblen.
+     */
+    public record Categorizer(String provider, int batchSize, int maxBatchesPerRun, int minVoices,
+            Duration window, double regrowFactor, List<String> judgedRubrics) {
     }
 
     /**

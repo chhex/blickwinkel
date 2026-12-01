@@ -3,6 +3,12 @@ package ch.chhex.blickwinkel.ui;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import ch.chhex.blickwinkel.category.Rubric;
 
 import ch.chhex.blickwinkel.story.StoryFilter;
 import ch.chhex.blickwinkel.story.StorySort;
@@ -14,7 +20,8 @@ import ch.chhex.blickwinkel.story.StorySort;
  * einschliesslich) und der feste Zeitraum wird ignoriert ({@code hours = 0}). Sonst gilt
  * «die letzten N Stunden». Vertauschte Daten werden getauscht.</p>
  */
-record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, String q, StorySort sort) {
+record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, String q, StorySort sort,
+        Set<Rubric> rubriken) {
 
     static final int DEFAULT_HOURS = 6;
     static final int LIMIT = 200;
@@ -23,6 +30,12 @@ record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, S
     private static final OffsetDateTime EARLIEST = OffsetDateTime.of(2020, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
 
     static StoryListParams of(int hours, LocalDate von, LocalDate bis, int minVoices, String q, String sort) {
+        return of(hours, von, bis, minVoices, q, sort, null);
+    }
+
+    /** Wie oben, dazu Rubriken als Codes (z.B. «politik»); unbekannte fallen weg. */
+    static StoryListParams of(int hours, LocalDate von, LocalDate bis, int minVoices, String q, String sort,
+            Collection<String> rubrik) {
         if (von != null && bis != null && von.isAfter(bis)) {
             LocalDate tmp = von;
             von = bis;
@@ -36,7 +49,15 @@ record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, S
         if (range && order == StorySort.TREND) {
             order = StorySort.NEU; // Trend bezieht sich auf jetzt, nicht auf einen vergangenen Zeitraum
         }
-        return new StoryListParams(h, von, bis, Math.max(minVoices, 1), query, order);
+        Set<Rubric> rubriken = rubrik == null ? Set.of()
+                : rubrik.stream().map(Rubric::fromCode).flatMap(java.util.Optional::stream)
+                        .collect(Collectors.toCollection(() -> EnumSet.noneOf(Rubric.class)));
+        return new StoryListParams(h, von, bis, Math.max(minVoices, 1), query, order, rubriken);
+    }
+
+    /** Gewählte Rubriken als Codes, für das Formular. */
+    Set<String> rubrikCodes() {
+        return rubriken.stream().map(Rubric::code).collect(Collectors.toSet());
     }
 
     boolean isRange() {
@@ -53,6 +74,6 @@ record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, S
             from = now.minusHours(hours);
             to = now;
         }
-        return new StoryFilter(from, to, minVoices, q, sort, LIMIT);
+        return new StoryFilter(from, to, minVoices, q, sort, LIMIT, rubriken);
     }
 }

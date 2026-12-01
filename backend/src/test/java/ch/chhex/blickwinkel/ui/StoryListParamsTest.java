@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -69,5 +70,18 @@ class StoryListParamsTest {
         assertEquals(StoryListParams.DEFAULT_HOURS, p.hours());
         assertEquals(1, p.minVoices());
         assertEquals(null, p.q());
+    }
+
+    @Test
+    void rubrikenAusCodesUnbekannteFallenWeg() {
+        var p = StoryListParams.of(6, null, null, 3, null, null, List.of("Politik", "wetter", "sport"));
+        assertEquals(java.util.Set.of(ch.chhex.blickwinkel.category.Rubric.POLITIK,
+                ch.chhex.blickwinkel.category.Rubric.SPORT), p.rubriken());
+        assertEquals(java.util.Set.of("politik", "sport"), p.rubrikCodes());
+        assertEquals(p.rubriken(), p.toFilter(NOW).rubrics());
+        assertEquals("politik,sport", p.toFilter(NOW).rubrics().stream()
+                .map(ch.chhex.blickwinkel.category.Rubric::code).sorted()
+                .collect(java.util.stream.Collectors.joining(",")));
+        assertTrue(StoryListParams.of(6, null, null, 3, null, null).rubriken().isEmpty());
     }
 }

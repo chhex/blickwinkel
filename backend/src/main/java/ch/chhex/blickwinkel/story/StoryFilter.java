@@ -1,6 +1,11 @@
 package ch.chhex.blickwinkel.story;
 
 import java.time.OffsetDateTime;
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import ch.chhex.blickwinkel.category.Rubric;
 
 /**
  * Filter der Story-Übersicht.
@@ -11,9 +16,10 @@ import java.time.OffsetDateTime;
  * @param query      Suchbegriffe (durch Leerzeichen getrennt, alle müssen vorkommen) oder null
  * @param sort       Sortierung
  * @param limit      Höchstzahl Stories
+ * @param rubrics    nur Stories dieser Rubriken; leer = alle (auch nicht kategorisierte)
  */
 public record StoryFilter(OffsetDateTime from, OffsetDateTime to, int minVoices, String query,
-        StorySort sort, int limit) {
+        StorySort sort, int limit, Set<Rubric> rubrics) {
 
     public StoryFilter {
         if (from == null || to == null) {
@@ -21,6 +27,19 @@ public record StoryFilter(OffsetDateTime from, OffsetDateTime to, int minVoices,
         }
         query = normalizeQuery(query);
         sort = sort == null ? StorySort.NEU : sort;
+        rubrics = rubrics == null || rubrics.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(rubrics));
+    }
+
+    /** Ohne Rubrik-Filter. */
+    public StoryFilter(OffsetDateTime from, OffsetDateTime to, int minVoices, String query, StorySort sort,
+            int limit) {
+        this(from, to, minVoices, query, sort, limit, Set.of());
+    }
+
+    /** Für SQL: Codes mit Komma getrennt, oder null ohne Filter. */
+    String rubricCodes() {
+        return rubrics.isEmpty() ? null
+                : rubrics.stream().map(Rubric::code).sorted().collect(Collectors.joining(","));
     }
 
     /** Leer wird null; mehrfache Leerzeichen werden eines. */

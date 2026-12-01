@@ -6,7 +6,7 @@ import java.util.Set;
 /**
  * Ein Gutachter für die Sprache von Artikeln (Strategie-Pattern). Implementierungen:
  * {@link RulesJudge} (Regeln aus language-rules.yml, gratis, für alle Artikel) und
- * {@link AnthropicJudge} (Sprachmodell, kostet pro Artikel, vorerst nur im Probelauf).
+ * {@link LlmJudge} (Sprachmodell eines wählbaren Anbieters, kostet pro Artikel, vorerst nur im Probelauf).
  * Ergebnisse landen in article_score, eine Zeile pro Artikel und Gutachter.
  */
 public interface ArticleJudge {

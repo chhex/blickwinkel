@@ -89,7 +89,8 @@ public class JudgeProbeService {
     private static final String SELECT_RUNS = """
             select id, judge, judge_version, started_at, articles, input_tokens, output_tokens, cost_usd, error
             from judge_run
-            where cast(:id as bigint) is null or id = cast(:id as bigint)
+            where (cast(:id as bigint) is null or id = cast(:id as bigint))
+              and judge <> 'kategorien'
             order by id desc
             limit :limit
             """;
@@ -155,7 +156,7 @@ public class JudgeProbeService {
             return compared == 0 ? 0 : Math.round(100f * tone / compared);
         }
 
-        static Agreement of(List<Row> rows) {
+        public static Agreement of(List<Row> rows) {
             int n = 0, c = 0, t = 0;
             for (Row r : rows) {
                 if (r.rules() != null && r.judge() != null && r.rules().supported() && r.judge().supported()) {
@@ -221,7 +222,7 @@ public class JudgeProbeService {
                     .param("version", judge.version())
                     .param("articles", sample.size())
                     .query(Long.class).single();
-            int batch = judge instanceof AnthropicJudge a ? a.batchSize() : sample.size();
+            int batch = judge instanceof LlmJudge l ? l.batchSize() : sample.size();
             long in = 0, out = 0;
             double cost = 0;
             String error = null;

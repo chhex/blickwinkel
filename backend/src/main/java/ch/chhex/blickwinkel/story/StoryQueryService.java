@@ -16,6 +16,8 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
+import ch.chhex.blickwinkel.category.CategoryPolicy;
+import ch.chhex.blickwinkel.category.StoryCategory;
 import ch.chhex.blickwinkel.config.BlickwinkelProperties;
 
 /**
@@ -49,11 +51,21 @@ public class StoryQueryService {
      * @param copyOnly       Codes der Quellen, die in dieser Story nur Übernommenes bringen
      * @param distribution   Stimmen nach Ausrichtung ihrer Quelle
      * @param newVoices      neue Stimmen im Trend-Fenster (siehe {@link Trend})
+     * @param category       Rubrik und Sensibilität oder null (nicht kategorisiert)
      */
     public record StorySummary(long id, String title, long titleArticleId, String titleLanguage,
             OffsetDateTime firstSeenAt, OffsetDateTime lastSeenAt, int articleCount, int sourceCount,
             int voiceCount, List<String> sources, List<String> copyOnly, LeanDistribution distribution,
-            int newVoices) {
+            int newVoices, StoryCategory category) {
+
+        /** Ohne Kategorie. */
+        public StorySummary(long id, String title, long titleArticleId, String titleLanguage,
+                OffsetDateTime firstSeenAt, OffsetDateTime lastSeenAt, int articleCount, int sourceCount,
+                int voiceCount, List<String> sources, List<String> copyOnly, LeanDistribution distribution,
+                int newVoices) {
+            this(id, title, titleArticleId, titleLanguage, firstSeenAt, lastSeenAt, articleCount, sourceCount,
+                    voiceCount, sources, copyOnly, distribution, newVoices, null);
+        }
 
         /** Genug neue Stimmen für die Markierung «▲ +N». */
         public boolean trending() {
@@ -75,8 +87,18 @@ public class StoryQueryService {
         }
     }
 
+    /**
+     * @param category       Rubrik und Sensibilität oder null
+     * @param languageShown  Sprachanalyse anzeigen (siehe {@link CategoryPolicy})
+     */
     public record StoryDetail(long id, String title, OffsetDateTime firstSeenAt, OffsetDateTime lastSeenAt,
-            List<StoryArticle> articles) {
+            List<StoryArticle> articles, StoryCategory category, boolean languageShown) {
+
+        /** Ohne Kategorie: Sprachanalyse sichtbar wie bisher. */
+        public StoryDetail(long id, String title, OffsetDateTime firstSeenAt, OffsetDateTime lastSeenAt,
+                List<StoryArticle> articles) {
+            this(id, title, firstSeenAt, lastSeenAt, articles, null, true);
+        }
     }
 
     /** Ein Artikel, den keine andere Quelle aufgegriffen hat, mit der nächstbesten fremden Story. */
@@ -97,7 +119,8 @@ public class StoryQueryService {
     private static final String SELECT_SUMMARIES = """
             with candidates as (
                 select st.id, st.first_seen_at, st.last_seen_at, st.article_count, st.centroid,
-                       c.*, tr.new_voices
+                       c.*, tr.new_voices,
+                       cat.rubric, cat.sensitive, cat.reason as category_reason
                 from story st
                 cross join lateral (
                     select count(distinct a.source_id) as source_count,
@@ -124,8 +147,11 @@ public class StoryQueryService {
                           group by a.source_id) v
                     where v.first_own >= now() - cast(:trendWindow as interval)
                 ) tr
+                left join story_category cat on cat.story_id = st.id
                 where st.last_seen_at  >= :from
                   and st.first_seen_at <= :to
+                  and (cast(:rubrics as text) is null
+                       or cat.rubric = any(string_to_array(cast(:rubrics as text), ',')))
                   and (cast(:query as text) is null or exists (
                         select 1
                         from article a
@@ -145,7 +171,7 @@ public class StoryQueryService {
             )
             select s.id, s.first_seen_at, s.last_seen_at, s.article_count, s.source_count, s.voice_count,
                    s.v_links, s.v_mitte_links, s.v_mitte, s.v_mitte_rechts, s.v_rechts, s.v_keine, s.v_unbekannt,
-                   s.new_voices,
+                   s.new_voices, s.rubric, s.sensitive, s.category_reason,
                    t.title, t.title_article_id, t.title_language, src.codes, src.copy_only
             from selected s
             cross join lateral (
@@ -169,14 +195,18 @@ public class StoryQueryService {
 
     private static final String SELECT_STORY = """
             select st.id, st.first_seen_at, st.last_seen_at,
+                   cat.rubric, cat.sensitive, cat.reason as category_reason,
                    (select a.title
                     from article a
                     where a.story_id = st.id
                     order by a.embedding <=> st.centroid, a.id
                     limit 1) as title
             from story st
+            left join story_category cat on cat.story_id = st.id
             where st.id = :id
             """;
+
+    private static final String HAS_CATEGORIES = "select exists (select 1 from story_category)";
 
     /** Artikel einer Story in der Reihenfolge ihres Erscheinens: wer zuerst berichtet hat, steht oben. */
     private static final String SELECT_STORY_ARTICLES = """
@@ -263,10 +293,17 @@ public class StoryQueryService {
 
     private final JdbcClient jdbc;
     private final Duration window;
+    private final CategoryPolicy policy;
 
     public StoryQueryService(JdbcClient jdbc, BlickwinkelProperties props) {
         this.jdbc = jdbc;
         this.window = props.clustering().window();
+        this.policy = CategoryPolicy.of(props.categorizer() == null ? null : props.categorizer().judgedRubrics());
+    }
+
+    /** Gibt es überhaupt Rubriken? Ohne Kategorisierer bietet die Übersicht keinen Rubrik-Filter an. */
+    public boolean hasCategories() {
+        return Boolean.TRUE.equals(jdbc.sql(HAS_CATEGORIES).query(Boolean.class).single());
     }
 
     public List<StorySummary> search(StoryFilter filter) {
@@ -276,6 +313,7 @@ public class StoryQueryService {
                 .param("minVoices", filter.minVoices())
                 .param("trendWindow", Trend.WINDOW.toString())
                 .param("query", filter.likeQuery(), Types.VARCHAR)
+                .param("rubrics", filter.rubricCodes(), Types.VARCHAR)
                 .param("limit", clamp(filter.limit()))
                 .query((rs, n) -> new StorySummary(
                         rs.getLong("id"),
@@ -297,19 +335,25 @@ public class StoryQueryService {
                                 rs.getInt("v_rechts"),
                                 rs.getInt("v_keine"),
                                 rs.getInt("v_unbekannt")),
-                        rs.getInt("new_voices")))
+                        rs.getInt("new_voices"),
+                        category(rs)))
                 .list();
     }
 
     public Optional<StoryDetail> story(long id) {
         return jdbc.sql(SELECT_STORY)
                 .param("id", id)
-                .query((rs, n) -> new StoryDetail(
-                        rs.getLong("id"),
-                        rs.getString("title"),
-                        rs.getObject("first_seen_at", OffsetDateTime.class),
-                        rs.getObject("last_seen_at", OffsetDateTime.class),
-                        storyArticles(id)))
+                .query((rs, n) -> {
+                    StoryCategory category = category(rs);
+                    return new StoryDetail(
+                            rs.getLong("id"),
+                            rs.getString("title"),
+                            rs.getObject("first_seen_at", OffsetDateTime.class),
+                            rs.getObject("last_seen_at", OffsetDateTime.class),
+                            storyArticles(id),
+                            category,
+                            policy.languageShown(category));
+                })
                 .optional();
     }
 
@@ -385,6 +429,11 @@ public class StoryQueryService {
                                 rs.getInt("sc_right"),
                                 rs.getString("sc_reasons"))))
                 .list();
+    }
+
+    private static StoryCategory category(ResultSet rs) throws SQLException {
+        return StoryCategory.of(rs.getString("rubric"), (Boolean) rs.getObject("sensitive"),
+                rs.getString("category_reason"));
     }
 
     private static OffsetDateTime since(int hours) {

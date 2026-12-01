@@ -16,6 +16,16 @@
                 · 4 Quellen · 9 Artikel · 01.11. 16:33 – 23:35</span>
             <span th:replace="~{fragments/distribution :: tendency(${distribution})}"></span>
         </p>
+        <!-- Rubrik (Kategorisierer); bei Sport, Kultur, Vermischtem und sensiblen Themen keine Sprachanalyse -->
+        <p class="category" th:if="${story.category != null}">
+            <span class="badge rubric" th:text="${story.category.rubric().label()}"
+                  th:title="${story.category.reason()}">Politik</span>
+            <span th:if="${story.category.sensitive()}" class="badge sensitive"
+                  th:title="${story.category.reason()}">sensibel</span>
+            <small class="muted" th:unless="${story.languageShown}"
+                   th:text="${story.category.sensitive() ? 'Sprachanalyse bei sensiblen Themen ausgeblendet'
+                              : 'Sprachanalyse bei dieser Rubrik ausgeblendet'}">Sprachanalyse ausgeblendet</small>
+        </p>
     </hgroup>
 
     <!--
