@@ -140,6 +140,22 @@ Den Verbrauch des DeepL-Kontingents zeigt die Statusseite.
   Implementierung.
 - Bewertungen (z.B. Clickbait) laufen immer auf dem Original, nie auf der Übersetzung.
 
+**Gutachter (Sprachanalyse):** Wer Clickbait, Tonalität usw. beurteilt, steckt hinter dem
+Interface `ArticleJudge` (Strategie-Pattern). Ergebnisse stehen in `article_score`, eine Zeile
+pro Artikel und Gutachter (`judge`).
+
+| Gutachter | Clickbait | Tonalität | Objektivität 1–5 | Meinung als Nachricht | Einseitig | Kampfbegriffe | Kosten |
+|---|---|---|---|---|---|---|---|
+| `regeln` (Standard, `language-rules.yml`) | ✓ | ✓ | – | – | – | ✓ | gratis, alle Artikel |
+| `anthropic` (Claude Haiku 5.5) | ✓ | ✓ | ✓ | ✓ | ✓ | – | pro Artikel, nur Probelauf |
+
+- Die Regeln laufen automatisch für alle Artikel (DE/EN/ES). Angezeigt werden vorerst nur sie.
+- Claude läuft nur von Hand unter **Status → Gutachter**: ein Probelauf bewertet 50 Artikel aus
+  Stories mit ≥ 3 Stimmen der letzten 24 h, zeigt beide Urteile nebeneinander (Abweichungen
+  markiert), Tokens, Kosten und eine Hochrechnung pro Monat. Jeder Lauf steht in `judge_run`.
+- Einschalten: `ANTHROPIC_API_KEY` in `.env`, neu starten. Modell, Effort, Artikel pro Anfrage
+  und Preise unter `blickwinkel.judge.anthropic` in `application.yml`.
+
 **Titel in der Übersicht:** Das Feld «Titel» bei den Filtern zeigt alle Story-Titel in einer
 Sprache (`?titel=de`). Titel, die schon in dieser Sprache sind, bleiben unberührt; das Original
 steht im Tooltip, die Suche läuft weiter auf dem Original. Übersetzt wird gebündelt (bis 50

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<body>
+<table>
+<tr>
+<!--
+  Urteil eines Gutachters als Tabellenzelle (Gutachter-Vergleich).
+  Erwartet: j (Judgement oder null), cbDiff / toneDiff (Abweichung zum anderen Gutachter markieren).
+  Was der Gutachter nicht kann, ist null und erscheint als «–», nie als «nein».
+-->
+<td th:fragment="cell(j, cbDiff, toneDiff)" class="judgement">
+    <small th:if="${j == null}" class="muted">nicht bewertet</small>
+    <small th:if="${j != null and !j.supported}" class="muted">nicht bewertet (Sprache)</small>
+    <th:block th:if="${j != null and j.supported}">
+        <div><span th:text="${j.clickbaitLabel()}"
+                   th:classappend="${(cbDiff ? 'differs ' : '') + (j.clickbait != null and j.clickbait.name() != 'KEIN' ? 'flag' : '')}">kein Clickbait</span></div>
+        <div><span th:text="${j.toneLabel()}"
+                   th:classappend="${(toneDiff ? 'differs ' : '') + (j.tone != null and j.tone.name() != 'SACHLICH' ? 'flag' : '')}">sachlich</span></div>
+        <div><small class="muted">Objektivität</small>
+            <span th:text="${j.objectivity == null ? '–' : j.objectivity + '/5'}">4/5</span></div>
+        <div><small class="muted">Meinung als Nachricht</small>
+            <span th:text="${j.opinionAsNewsLabel()}"
+                  th:classappend="${j.opinionAsNews == true} ? 'flag'">nein</span></div>
+        <div><small class="muted">Einseitig</small>
+            <span th:text="${j.oneSidedLabel()}"
+                  th:classappend="${j.oneSided == true} ? 'flag'">nein</span></div>
+        <div th:if="${j.framingLeft > 0 or j.framingRight > 0}"><small class="muted">Kampfbegriffe</small>
+            <span th:text="${(j.framingLeft > 0 ? 'links ' : '') + (j.framingRight > 0 ? 'rechts' : '')}">links</span></div>
+        <ul class="reasons" th:unless="${j.reasons.isEmpty()}">
+            <li th:each="reason : ${j.reasons}"><small th:text="${reason}">Begründung</small></li>
+        </ul>
+    </th:block>
+</td>
+</tr>
+</table>
+</body>
+</html>

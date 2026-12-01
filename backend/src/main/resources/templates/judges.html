@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gutachter')}"></head>
+<body>
+<nav th:replace="~{fragments/layout :: nav('status')}"></nav>
+
+<main class="container">
+    <p><a th:href="@{/status}">← Status</a></p>
+    <h1>Gutachter</h1>
+    <p class="muted">
+        Wer die Sprache der Artikel beurteilt. Die Regeln laufen für alle Artikel und sind gratis;
+        ein Sprachmodell kostet pro Artikel und läuft vorerst nur hier im Probelauf, auf einer
+        Stichprobe aus den Stories mit mindestens 3 Stimmen der letzten 24 Stunden.
+    </p>
+
+    <div class="overflow-auto">
+        <table class="judges">
+            <thead>
+            <tr>
+                <th>Gutachter</th>
+                <th th:each="c : ${criteria}" th:text="${c.label}">Clickbait</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="j : ${judges}">
+                <td><strong th:text="${j.label()}">Regeln</strong><br>
+                    <small class="muted" th:text="${j.id() + (j.version().isEmpty() ? '' : ' · ' + j.version())}">regeln · 3f2a</small></td>
+                <td th:each="c : ${criteria}" class="center"
+                    th:text="${j.criteria().contains(c.criterion) ? '✓' : '–'}">✓</td>
+                <td th:text="${j.available() ? 'bereit' : 'kein API-Schlüssel'}"
+                    th:classappend="${!j.available()} ? 'muted'">bereit</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Probelauf</h2>
+    <p th:if="${error}" class="error-text" th:text="${error}">Fehler</p>
+    <form th:each="j : ${probeJudges}" method="post" th:action="@{/status/gutachter/probelauf}"
+          onsubmit="this.querySelector('button').setAttribute('aria-busy', 'true'); this.querySelector('button').disabled = true">
+        <input type="hidden" name="gutachter" th:value="${j.id()}">
+        <button type="submit" th:disabled="${!j.available() or running}"
+                th:text="${probeSize + ' Artikel mit ' + j.label() + ' bewerten'}">50 Artikel mit Claude bewerten</button>
+        <small class="muted" th:if="${!j.available()}">Erst mit <code>ANTHROPIC_API_KEY</code> in der .env möglich.</small>
+        <small class="muted" th:if="${j.available()}">Dauert etwa eine Minute; jede Anfrage kostet.</small>
+    </form>
+
+    <th:block th:unless="${runs.isEmpty()}">
+        <h3>Bisherige Läufe</h3>
+        <div class="overflow-auto">
+            <table>
+                <thead>
+                <tr><th>Zeit</th><th>Gutachter</th><th>Artikel</th><th>Tokens ein / aus</th><th>Kosten</th><th></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="r : ${runs}" th:classappend="${detail != null and detail.run.id == r.id} ? 'selected'">
+                    <td><a th:href="@{/status/gutachter(lauf=${r.id})}"
+                           th:text="${@fmt.day(r.startedAt) + ' ' + @fmt.clock(r.startedAt)}">01.12. 10:00</a></td>
+                    <td th:text="${r.version}">claude-haiku-5-5/low</td>
+                    <td th:text="${r.articles}">50</td>
+                    <td th:text="${r.inputTokens + ' / ' + r.outputTokens}">9000 / 7000</td>
+                    <td th:text="${'$' + #numbers.formatDecimal(r.costUsd, 1, 4, 'POINT')}">$0.0044</td>
+                    <td><small class="error-text" th:if="${r.error != null}" th:text="${r.error}">Fehler</small></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+
+    <th:block th:if="${detail != null}" th:with="r=${detail.run}, ag=${detail.agreement}">
+        <h3 th:text="${'Lauf vom ' + @fmt.day(r.startedAt) + ' ' + @fmt.clock(r.startedAt)}">Lauf vom 01.12. 10:00</h3>
+        <div class="grid pipeline">
+            <article>
+                <p class="count" th:text="${'$' + #numbers.formatDecimal(r.costPerArticle() * 1000, 1, 2, 'POINT')}">$0.09</p>
+                <p class="muted">pro 1000 Artikel</p>
+            </article>
+            <article th:with="m=${r.costPerArticle() * perDay * 30}">
+                <p class="count" th:text="${'$' + #numbers.formatDecimal(m, 1, 2, 'POINT')}">$12.00</p>
+                <p class="muted" th:text="${'pro Monat für alle ' + #numbers.formatDecimal(perDay, 1, 0, 'POINT') + ' Artikel/Tag (Batch: die Hälfte)'}">pro Monat</p>
+            </article>
+            <article>
+                <p class="count" th:text="${ag.clickbaitPercent() + ' %'}">80 %</p>
+                <p class="muted">gleiches Clickbait-Urteil wie die Regeln</p>
+            </article>
+            <article>
+                <p class="count" th:text="${ag.tonePercent() + ' %'}">70 %</p>
+                <p class="muted">gleiche Tonalität wie die Regeln</p>
+            </article>
+        </div>
+        <p class="muted">
+            Übereinstimmung über die <span th:text="${ag.compared}">40</span> Artikel, die beide bewerten konnten
+            (Französisch können die Regeln nicht). Abweichungen sind markiert. Die Regeln kennen
+            Objektivität, getarnte Meinung und Einseitigkeit nicht: dort steht «–».
+        </p>
+
+        <div class="overflow-auto">
+            <table class="judge-compare">
+                <thead>
+                <tr>
+                    <th>Quelle</th>
+                    <th>Artikel</th>
+                    <th>Regeln</th>
+                    <th th:text="${probeJudge != null ? probeJudge.label() : r.judge}">Claude</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${detail.rows}">
+                    <td class="col-narrow"><strong th:text="${row.source}">NZZ</strong><br>
+                        <small class="muted" th:text="${row.language}">de</small><br>
+                        <small><a th:href="@{/stories/{id}(id=${row.storyId})}">Story</a></small></td>
+                    <td th:with="t=${row}, tr=${null}, err=${null}">
+                        <div th:replace="~{article-text :: text}"></div>
+                    </td>
+                    <td th:replace="~{fragments/judgement :: cell(${row.rules}, ${row.clickbaitDiffers()}, ${row.toneDiffers()})}"></td>
+                    <td th:replace="~{fragments/judgement :: cell(${row.judge}, ${row.clickbaitDiffers()}, ${row.toneDiffers()})}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+</main>
+</body>
+</html>
