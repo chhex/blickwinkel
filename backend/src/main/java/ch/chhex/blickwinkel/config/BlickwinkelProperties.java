@@ -16,6 +16,7 @@ public record BlickwinkelProperties(
         Embedding embedding,
         Clustering clustering,
         Translation translation,
+        Judge judge,
         List<SourceDefinition> sources) {
 
     public record Ingest(Duration timeout, int teaserMaxLength, String userAgent) {
@@ -39,6 +40,23 @@ public record BlickwinkelProperties(
      * gehen an api-free.deepl.com, alle anderen an api.deepl.com.
      */
     public record Translation(String deeplApiKey, String deeplBaseUrl, List<String> targetLanguages) {
+    }
+
+    /**
+     * Gutachter für die Sprache der Artikel. {@code probeSize}: so viele Artikel bewertet ein
+     * Probelauf. Ohne {@code anthropic.apiKey} ist der Anthropic-Gutachter aus.
+     */
+    public record Judge(int probeSize, Anthropic anthropic) {
+    }
+
+    /**
+     * Claude über die Messages API. {@code effort}: low/medium/high; {@code batchSize}: Artikel
+     * pro Anfrage; Preise in US-Dollar pro Million Tokens, nur für die Kostenanzeige.
+     * {@code disableThinking}: Denken explizit ausschalten (spart Tokens, bei low kaum nötig).
+     */
+    public record Anthropic(String apiKey, String baseUrl, String apiVersion, String model, String label,
+            String effort, boolean disableThinking, int batchSize, int maxTokens,
+            double inputPricePerMtok, double outputPricePerMtok) {
     }
 
     /**

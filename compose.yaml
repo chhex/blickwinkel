@@ -50,6 +50,7 @@ services:
       DB_HOST: db
       OLLAMA_URL: http://ollama:11434
       DEEPL_API_KEY: ${DEEPL_API_KEY:-}   # optional, ohne Schlüssel keine Übersetzung
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}   # optional, ohne Schlüssel kein Claude-Gutachter
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

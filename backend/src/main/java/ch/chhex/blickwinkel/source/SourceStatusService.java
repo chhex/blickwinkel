@@ -82,7 +82,7 @@ public class SourceStatusService {
                    coalesce(sum(sc.framing_right), 0)                           as framing_right
             from source s
             join article a        on a.source_id = s.id
-            join article_score sc on sc.article_id = a.id
+            join article_score sc on sc.article_id = a.id and sc.judge = 'regeln'
             where s.active
               and coalesce(a.published_at, a.fetched_at) >= now() - cast(:days || ' days' as interval)
             group by s.code, s.name, s.section

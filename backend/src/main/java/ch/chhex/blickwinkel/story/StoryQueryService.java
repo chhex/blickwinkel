@@ -190,7 +190,7 @@ public class StoryQueryService {
             join source src on src.id = a.source_id
             left join article c  on c.id = a.copy_of
             left join source  cs on cs.id = c.source_id
-            left join article_score sc on sc.article_id = a.id
+            left join article_score sc on sc.article_id = a.id and sc.judge = 'regeln'
             where a.story_id = :id
             order by article_time, a.id
             """;

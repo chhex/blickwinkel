@@ -469,3 +469,39 @@ a.seg:hover {
     color: var(--pico-primary-inverse);
     cursor: help;
 }
+
+/* Gutachter-Vergleich (/status/gutachter) */
+table.judges td.center {
+    text-align: center;
+}
+
+table.judge-compare td.judgement {
+    min-width: 11rem;
+    font-size: 0.85em;
+    vertical-align: top;
+}
+
+td.judgement .flag {
+    color: var(--pico-del-color);
+}
+
+/* Abweichung zum anderen Gutachter: markiert wie ein Textmarker */
+td.judgement .differs {
+    background: var(--pico-mark-background-color);
+    color: var(--pico-mark-color);
+    padding: 0 0.2rem;
+}
+
+td.judgement ul.reasons {
+    margin: 0.3rem 0 0;
+    padding-left: 1rem;
+}
+
+td.judgement ul.reasons li {
+    list-style: disc;
+    margin: 0;
+}
+
+tr.selected td {
+    background: var(--pico-table-row-stripped-background-color);
+}

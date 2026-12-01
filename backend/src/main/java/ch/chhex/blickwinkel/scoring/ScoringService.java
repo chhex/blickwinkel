@@ -20,6 +20,11 @@ import ch.chhex.blickwinkel.scoring.ArticleScorer.Score;
  * bewertet jeden Artikel ohne Bewertung oder mit einer Bewertung nach älteren Regeln.
  * Nach einer Änderung von language-rules.yml werden so alle Artikel neu bewertet; das ist
  * reine Textsuche ohne Ollama und dauert für zehntausende Artikel nur Sekunden.
+ *
+ * <p>Läuft nur für den Gutachter {@link RulesJudge} (gratis); bezahlte Gutachter laufen von
+ * Hand im Probelauf ({@link JudgeProbeService}). Nutzt den {@link ArticleScorer} direkt, weil
+ * die Punktzahlen (Clickbait-, Tonpunkte) nur die Regeln kennen und fürs Kalibrieren mit
+ * gespeichert werden.</p>
  */
 @Service
 public class ScoringService {
@@ -29,19 +34,19 @@ public class ScoringService {
     private static final String SELECT_PENDING = """
             select a.id, a.title, a.teaser, trim(a.language) as language
             from article a
-            left join article_score s on s.article_id = a.id
+            left join article_score s on s.article_id = a.id and s.judge = 'regeln'
             where s.article_id is null
-               or s.rules_version <> :version
+               or s.judge_version <> :version
             order by a.id
             limit :limit
             """;
 
     private static final String UPSERT = """
-            insert into article_score (article_id, rules_version, supported, clickbait_points, clickbait_level,
+            insert into article_score (article_id, judge, judge_version, supported, clickbait_points, clickbait_level,
                                        tone_points, tone_level, framing_left, framing_right, reasons, scored_at)
-            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now())
-            on conflict (article_id) do update set
-                rules_version    = excluded.rules_version,
+            values (?, 'regeln', ?, ?, ?, ?, ?, ?, ?, ?, ?, now())
+            on conflict (article_id, judge) do update set
+                judge_version    = excluded.judge_version,
                 supported        = excluded.supported,
                 clickbait_points = excluded.clickbait_points,
                 clickbait_level  = excluded.clickbait_level,
