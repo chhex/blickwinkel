@@ -31,7 +31,8 @@ record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, S
         boolean range = von != null || bis != null;
         int h = range ? 0 : (hours > 0 ? hours : DEFAULT_HOURS);
         String query = q == null || q.isBlank() ? null : q.trim();
-        StorySort order = StorySort.fromCode(sort);
+        // Standard: «Im Trend»; ausdrücklich gewählte oder unbekannte Codes wie bisher
+        StorySort order = sort == null || sort.isBlank() ? StorySort.TREND : StorySort.fromCode(sort);
         if (range && order == StorySort.TREND) {
             order = StorySort.NEU; // Trend bezieht sich auf jetzt, nicht auf einen vergangenen Zeitraum
         }
