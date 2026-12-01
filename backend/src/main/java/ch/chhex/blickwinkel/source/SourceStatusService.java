@@ -5,6 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import ch.chhex.blickwinkel.category.CategoryPolicy;
+import ch.chhex.blickwinkel.config.BlickwinkelProperties;
+
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
@@ -83,8 +86,12 @@ public class SourceStatusService {
             from source s
             join article a        on a.source_id = s.id
             join article_score sc on sc.article_id = a.id and sc.judge = 'regeln'
+            left join story_category cat on cat.story_id = a.story_id
             where s.active
               and coalesce(a.published_at, a.fetched_at) >= now() - cast(:days || ' days' as interval)
+              -- nur Rubriken mit Sprachanalyse; nicht kategorisierte Stories zählen wie bisher
+              and (cat.story_id is null
+                   or (cat.rubric = any(string_to_array(:judgedRubrics, ',')) and not cat.sensitive))
             group by s.code, s.name, s.section
             order by count(*) filter (where sc.supported) = 0,
                      count(*) filter (where sc.clickbait_level = 'CLICKBAIT')::numeric
@@ -123,9 +130,11 @@ public class SourceStatusService {
     private static final List<String> STATUS_ORDER = List.of("NEW", "EMBEDDED", "CLUSTERED", "FAILED");
 
     private final JdbcClient jdbc;
+    private final CategoryPolicy policy;
 
-    public SourceStatusService(JdbcClient jdbc) {
+    public SourceStatusService(JdbcClient jdbc, BlickwinkelProperties props) {
         this.jdbc = jdbc;
+        this.policy = CategoryPolicy.of(props.categorizer() == null ? null : props.categorizer().judgedRubrics());
     }
 
     public List<FeedStatus> feeds() {
@@ -158,6 +167,7 @@ public class SourceStatusService {
     public List<LanguageStats> languageStats(int days) {
         return jdbc.sql(SELECT_LANGUAGE_STATS)
                 .param("days", days)
+                .param("judgedRubrics", policy.judgedCodes())
                 .query((rs, n) -> new LanguageStats(
                         rs.getString("code"),
                         rs.getString("name"),

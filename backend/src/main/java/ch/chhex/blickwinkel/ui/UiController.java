@@ -82,9 +82,10 @@ public class UiController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String titel,
+            @RequestParam(required = false) List<String> rubrik,
             @RequestHeader(value = HX_REQUEST, required = false) String htmx,
             Model model) {
-        var p = StoryListParams.of(hours, von, bis, minVoices, q, sort);
+        var p = StoryListParams.of(hours, von, bis, minVoices, q, sort, rubrik);
         var list = stories.search(p.toFilter(OffsetDateTime.now(ZoneOffset.UTC)));
         // Titel in einer Sprache: nur auf Wunsch (Parameter «titel»), sonst Original
         var titles = titleTranslations.translate(list.stream()
@@ -107,7 +108,14 @@ public class UiController {
         model.addAttribute("titles", titles);
         model.addAttribute("titel", titles.lang());
         model.addAttribute("catalog", catalog.snapshot());
-        return htmx != null ? "stories :: list" : "stories";
+        model.addAttribute("rubrikSelected", p.rubrikCodes());
+        if (htmx != null) {
+            return "stories :: list";
+        }
+        // Rubrik-Filter nur, wenn es Rubriken gibt (Kategorisierer eingerichtet), oder einer gewählt ist
+        model.addAttribute("rubrics", stories.hasCategories() || !p.rubriken().isEmpty()
+                ? List.of(ch.chhex.blickwinkel.category.Rubric.values()) : List.of());
+        return "stories";
     }
 
     /**
@@ -130,6 +138,7 @@ public class UiController {
         var sources = catalog.snapshot();
 
         model.addAttribute("story", story);
+        model.addAttribute("languageShown", story.languageShown());
         model.addAttribute("filter", filter);
         model.addAttribute("facets", ArticleFilter.facets(all));
         var shown = filter.apply(all, code -> sources.of(code).lean());

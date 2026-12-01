@@ -27,7 +27,7 @@ class DeepLClientTest {
 
     private static BlickwinkelProperties props(String key) {
         return new BlickwinkelProperties(null, null, null,
-                new Translation(key, null, List.of("de", "en", "es")), null, List.of());
+                new Translation(key, null, List.of("de", "en", "es")), null, null, null, List.of());
     }
 
     private record Setup(DeepLClient client, MockRestServiceServer server) {

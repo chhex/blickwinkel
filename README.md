@@ -153,8 +153,28 @@ pro Artikel und Gutachter (`judge`).
 - Claude läuft nur von Hand unter **Status → Gutachter**: ein Probelauf bewertet 50 Artikel aus
   Stories mit ≥ 3 Stimmen der letzten 24 h, zeigt beide Urteile nebeneinander (Abweichungen
   markiert), Tokens, Kosten und eine Hochrechnung pro Monat. Jeder Lauf steht in `judge_run`.
-- Einschalten: `ANTHROPIC_API_KEY` in `.env`, neu starten. Modell, Effort, Artikel pro Anfrage
-  und Preise unter `blickwinkel.judge.anthropic` in `application.yml`.
+- Einschalten: `ANTHROPIC_API_KEY` in `.env`, neu starten. Modell, Effort und Preise unter
+  `blickwinkel.llm.anthropic`, Anbieter und Artikel pro Anfrage unter `blickwinkel.judge`.
+
+**Sprachmodell-Anbieter:** Gutachter und Kategorisierer sprechen nicht direkt mit einer API,
+sondern mit dem Interface `LlmClient` (Prompt und JSON-Schema rein, JSON und Verbrauch raus).
+Umgesetzt ist `AnthropicClient`; ein weiterer Anbieter (OpenAI, Gemini, Mistral …) ist eine
+weitere Klasse plus Konfiguration unter `blickwinkel.llm`. Wer welchen nutzt, steht in
+`blickwinkel.judge.provider` und `blickwinkel.categorizer.provider`.
+
+**Rubriken:** Jede Story mit mindestens 2 Stimmen bekommt alle 15 Minuten eine Rubrik
+(Politik, Wirtschaft, Gesellschaft, Sport, Kultur, Wissenschaft/Technik, Unglück/Verbrechen,
+Vermischtes) und die Angabe, ob sie sensibel ist (Tod, Unglück mit Opfern, Gewalttat aus Sicht
+der Opfer). Dafür gehen bis zu 4 Titel aus verschiedenen Quellen an das Modell (Interface
+`StoryCategorizer`, Umsetzung `LlmCategorizer`); wächst eine Story auf das Doppelte, wird sie
+neu eingeordnet. Gespeichert in `story_category`, Kosten in `judge_run` (`judge = 'kategorien'`).
+
+- Übersicht: Rubrik als Label und Filter (`?rubrik=politik&rubrik=wirtschaft`).
+- Die Sprachanalyse erscheint nur bei Politik, Wirtschaft, Gesellschaft, Wissenschaft und
+  Unglück, und nie bei sensiblen Stories (`blickwinkel.categorizer.judged-rubrics`). Bei Sport
+  gehört emotionale Sprache zum Genre, bei Trauerfällen wirkt ein Badge pietätlos. Auch die
+  Sprachstatistik auf der Statusseite zählt nur diese Stories.
+- Ohne API-Schlüssel gibt es keine Rubriken, und alles bleibt wie vorher.
 
 **Titel in der Übersicht:** Das Feld «Titel» bei den Filtern zeigt alle Story-Titel in einer
 Sprache (`?titel=de`). Titel, die schon in dieser Sprache sind, bleiben unberührt; das Original

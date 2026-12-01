@@ -660,4 +660,56 @@ class UiControllerTest {
                 .andExpect(content().string(containsString("HTTP 403")))
                 .andExpect(content().string(containsString("nie")));
     }
+
+    @Test
+    void rubrikFilterUndLabelWennKategorisiert() throws Exception {
+        when(stories.hasCategories()).thenReturn(true);
+        when(stories.search(any())).thenReturn(List.of(
+                new StorySummary(505, "Bundesrat erhöht Armeebudget", 2, "de", T, T.plusHours(7), 4, 3, 2,
+                        List.of("nzz"), List.of(), new LeanDistribution(0, 0, 0, 1, 0, 0, 0), 0,
+                        new ch.chhex.blickwinkel.category.StoryCategory(
+                                ch.chhex.blickwinkel.category.Rubric.POLITIK, true, "Attentat, Anteilnahme"))));
+
+        mvc.perform(get("/stories").param("rubrik", "politik", "unsinn"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<legend>Rubrik</legend>")))
+                .andExpect(content().string(matchesRegex("(?s).*value=\"politik\"\\s+checked.*")))
+                .andExpect(content().string(containsString("Wissenschaft/Technik")))
+                .andExpect(content().string(containsString("title=\"Attentat, Anteilnahme\">Politik</span>")))
+                .andExpect(content().string(containsString(">sensibel</span>")));
+
+        ArgumentCaptor<StoryFilter> filter = ArgumentCaptor.forClass(StoryFilter.class);
+        verify(stories).search(filter.capture());
+        assertEquals(java.util.Set.of(ch.chhex.blickwinkel.category.Rubric.POLITIK), filter.getValue().rubrics());
+    }
+
+    @Test
+    void ohneRubrikenKeinRubrikFilter() throws Exception {
+        mvc.perform(get("/stories"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("<legend>Rubrik</legend>"))));
+    }
+
+    @Test
+    void spracheBeiSportAusgeblendet() throws Exception {
+        when(stories.story(707)).thenReturn(Optional.of(new StoryDetail(707, "Dramatischer Sieg in letzter Sekunde",
+                T, T.plusHours(1), List.of(
+                        new StoryArticle(71, "nzz", "NZZ", "NEWS", "CH", "de", "Wahnsinn! Was für ein Spiel", null,
+                                "https://nzz.ch/s", T, 1f, null, new LanguageScore(true, "CLICKBAIT", "WERTEND", 0, 0,
+                                        List.of("Clickbait: Ausrufezeichen")))),
+                new ch.chhex.blickwinkel.category.StoryCategory(ch.chhex.blickwinkel.category.Rubric.SPORT, false,
+                        "Fussballspiel"),
+                false)));
+
+        mvc.perform(get("/stories/707"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Sprachanalyse bei dieser Rubrik ausgeblendet")))
+                .andExpect(content().string(containsString(">Sport</span>")))
+                .andExpect(content().string(not(containsString("lang-score"))));
+
+        // ohne Kategorie bleibt die Sprachanalyse sichtbar
+        mvc.perform(get("/stories/505"))
+                .andExpect(content().string(containsString("lang-score")))
+                .andExpect(content().string(not(containsString("Sprachanalyse bei"))));
+    }
 }

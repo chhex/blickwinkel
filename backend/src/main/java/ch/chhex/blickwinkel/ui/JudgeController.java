@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import ch.chhex.blickwinkel.category.CategorizationService;
 import ch.chhex.blickwinkel.scoring.ArticleJudge;
 import ch.chhex.blickwinkel.scoring.Criterion;
 import ch.chhex.blickwinkel.scoring.JudgeException;
@@ -38,11 +39,14 @@ public class JudgeController {
     private final JudgeProbeService probes;
     private final List<ArticleJudge> judges;
     private final TranslationService translations;
+    private final CategorizationService categories;
 
-    public JudgeController(JudgeProbeService probes, List<ArticleJudge> judges, TranslationService translations) {
+    public JudgeController(JudgeProbeService probes, List<ArticleJudge> judges, TranslationService translations,
+            CategorizationService categories) {
         this.probes = probes;
         this.judges = judges;
         this.translations = translations;
+        this.categories = categories;
     }
 
     @ModelAttribute("translation")
@@ -59,6 +63,7 @@ public class JudgeController {
                 .sorted((a, b) -> a.id().equals("regeln") ? -1 : b.id().equals("regeln") ? 1 : a.id().compareTo(b.id()))
                 .toList());
         model.addAttribute("criteria", CRITERIA);
+        model.addAttribute("categories", categories.overview());
         model.addAttribute("probeJudges", probes.probeJudges());
         model.addAttribute("probeSize", probes.probeSize());
         model.addAttribute("running", probes.isRunning());

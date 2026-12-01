@@ -63,7 +63,8 @@
         Sprachanalyse der letzten 7 Tage (Stufe 1, Regeln in <code>language-rules.yml</code>):
         Anteil Clickbait und Anteil gefärbter oder wertender Artikel, dazu die Zahl der Kampfbegriffe
         nach Richtung. Nur Titel und Teaser, ohne Verständnis von Zitaten oder Ironie: aussagekräftig
-        im Vergleich der Quellen, nicht beim einzelnen Artikel.
+        im Vergleich der Quellen, nicht beim einzelnen Artikel. Sobald Stories kategorisiert sind,
+        zählen Sport, Kultur, Vermischtes und sensible Themen nicht mit.
     </p>
     <div class="overflow-auto" th:unless="${languageStats.isEmpty()}">
         <table class="lang-stats">
