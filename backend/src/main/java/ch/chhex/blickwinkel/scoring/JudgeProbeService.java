@@ -156,7 +156,7 @@ public class JudgeProbeService {
             return compared == 0 ? 0 : Math.round(100f * tone / compared);
         }
 
-        static Agreement of(List<Row> rows) {
+        public static Agreement of(List<Row> rows) {
             int n = 0, c = 0, t = 0;
             for (Row r : rows) {
                 if (r.rules() != null && r.judge() != null && r.rules().supported() && r.judge().supported()) {
