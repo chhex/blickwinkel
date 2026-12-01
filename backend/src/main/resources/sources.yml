@@ -34,7 +34,7 @@ blickwinkel:
       language: de
       section: NEWS
       ownership: privat
-      lean: mitte-rechts
+      lean: mitte
       owner: "NZZ-Gruppe"
       feed-urls:
         - https://www.nzz.ch/recent.rss
@@ -116,7 +116,7 @@ blickwinkel:
       language: de
       section: NEWS
       ownership: privat
-      lean: mitte-rechts
+      lean: mitte-links
       owner: "TX Group (Tamedia)"
       feed-urls:
         - https://partner-feeds.publishing.tamedia.ch/rss/bazonline/ticker
