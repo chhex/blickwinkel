@@ -1,5 +1,35 @@
 # Blickwinkel
 
+**Dieselbe Nachricht, verschiedene Perspektiven.**
+
+## Ziel
+
+Blickwinkel sammelt laufend die Artikel von rund 40 Medien aus der Schweiz, Deutschland,
+Europa, den USA und Lateinamerika, auf Deutsch, Englisch, Spanisch und Französisch. Artikel
+über dasselbe Ereignis werden automatisch zu einer **Story** gebündelt, auch über
+Sprachgrenzen hinweg.
+
+Pro Story zeigt Blickwinkel:
+
+- **Wer berichtet:** Gezählt werden nur Quellen mit eigenem Text. Übernommene
+  Agenturmeldungen und Mantelteile zählen nicht als eigene Stimme.
+- **Aus welcher Richtung:** Ein Balken zeigt die Ausrichtung der berichtenden Medien von
+  links bis rechts. Wird ein Thema fast nur von einer Seite aufgegriffen, erscheint ein
+  Hinweis auf die Tendenz.
+- **Wie berichtet wird:** Eine Sprachanalyse weist auf Clickbait, wertende Sprache und
+  politisch aufgeladene Begriffe hin. Sie erscheint nur dort, wo sie Sinn ergibt: bei
+  Politik, Wirtschaft oder Gesellschaft, nicht bei Sport und nicht bei Trauerfällen.
+- **Was gerade wächst:** Stories, über die in den letzten Stunden viele neue Quellen
+  berichten, stehen oben unter «Im Trend».
+
+Die Stories lassen sich nach Rubrik, Zeitraum und Anzahl Stimmen filtern, die Artikel nach
+Quelle, Sprache, Land und Ausrichtung. Titel und Teaser können auf Knopfdruck übersetzt werden.
+
+Das Ziel ist nicht zu sagen, was wahr ist, sondern sichtbar zu machen, **wer worüber wie
+berichtet und wer schweigt.**
+
+## Architektur
+
 Privater News-Vergleich à la Ground News: **Ingest → Embedding → Clustering**, dazu ein
 serverseitiges UI.
 
