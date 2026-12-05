@@ -1,5 +1,26 @@
 # Blickwinkel
 
+**Same news, different perspectives.**
+
+A hobby project: Blickwinkel («angle of view») continuously collects articles from about 40
+outlets in Switzerland, Germany, Europe, the US and Latin America, in German, English, Spanish
+and French, and clusters articles about the same event into **stories**, across languages
+(multilingual embeddings with bge-m3 and pgvector).
+
+For each story it shows **who reports** (only outlets with their own text count, not copied
+wire stories), **from which side** (the political lean of the reporting outlets, with a hint
+when a topic is covered mostly by one side), **how** (clickbait, loaded and judgmental
+language, only where it makes sense: politics and society, not sports or obituaries) and
+**what is trending**.
+
+The goal is not to decide what is true, but to make visible **who reports what, how, and who
+stays silent.**
+
+Built with Spring Boot, Postgres/pgvector, Ollama, Thymeleaf and htmx; self-hosted. The app
+and the rest of this documentation are in German.
+
+---
+
 **Dieselbe Nachricht, verschiedene Perspektiven.**
 
 ## Ziel
