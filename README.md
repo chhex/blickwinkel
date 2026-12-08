@@ -213,6 +213,13 @@ Umgesetzt ist `AnthropicClient`; ein weiterer Anbieter (OpenAI, Gemini, Mistral 
 weitere Klasse plus Konfiguration unter `blickwinkel.llm`. Wer welchen nutzt, steht in
 `blickwinkel.judge.provider` und `blickwinkel.categorizer.provider`.
 
+**Übersicht:** Laschen oben: **«Im Trend»** ist die Startseite und zeigt nur Stories mit
+mindestens zwei neuen Stimmen in den letzten 3 Stunden (ist gerade wenig los, steht das so da,
+statt aufzufüllen). Dann eine Lasche pro Rubrik und «Alle». Dazu der Filter **Region**
+(Schweiz, Deutschland/Österreich, übriges Europa, USA, Lateinamerika, Asien): Stories, an denen
+mindestens eine Quelle aus der Region beteiligt ist, mit allen ihren Stimmen (`?region=ch`).
+Im Datumsbereich gibt es keinen Trend; dort gilt «Alle».
+
 **Rubriken:** Jede Story mit mindestens 2 Stimmen bekommt alle 15 Minuten eine Rubrik
 (Politik, Wirtschaft, Gesellschaft, Sport, Kultur, Wissenschaft/Technik, Unglück/Verbrechen,
 Vermischtes) und die Angabe, ob sie sensibel ist (Tod, Unglück mit Opfern, Gewalttat aus Sicht
@@ -220,7 +227,7 @@ der Opfer). Dafür gehen bis zu 4 Titel aus verschiedenen Quellen an das Modell 
 `StoryCategorizer`, Umsetzung `LlmCategorizer`); wächst eine Story auf das Doppelte, wird sie
 neu eingeordnet. Gespeichert in `story_category`, Kosten in `judge_run` (`judge = 'kategorien'`).
 
-- Übersicht: Rubrik als Label und Filter (`?rubrik=politik&rubrik=wirtschaft`).
+- Übersicht: Rubrik als Label und als Lasche (`?rubrik=politik`).
 - Die Sprachanalyse erscheint nur bei Politik, Wirtschaft, Gesellschaft, Wissenschaft und
   Unglück, und nie bei sensiblen Stories (`blickwinkel.categorizer.judged-rubrics`). Bei Sport
   gehört emotionale Sprache zum Genre, bei Trauerfällen wirkt ein Badge pietätlos. Auch die

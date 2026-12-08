@@ -3,13 +3,9 @@ package ch.chhex.blickwinkel.ui;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
-import java.util.Collection;
-import java.util.EnumSet;
 import java.util.Set;
-import java.util.stream.Collectors;
 
-import ch.chhex.blickwinkel.category.Rubric;
-
+import ch.chhex.blickwinkel.source.Region;
 import ch.chhex.blickwinkel.story.StoryFilter;
 import ch.chhex.blickwinkel.story.StorySort;
 
@@ -21,7 +17,7 @@ import ch.chhex.blickwinkel.story.StorySort;
  * «die letzten N Stunden». Vertauschte Daten werden getauscht.</p>
  */
 record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, String q, StorySort sort,
-        Set<Rubric> rubriken) {
+        StoryTab tab, Region region) {
 
     static final int DEFAULT_HOURS = 6;
     static final int LIMIT = 200;
@@ -30,12 +26,16 @@ record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, S
     private static final OffsetDateTime EARLIEST = OffsetDateTime.of(2020, 1, 1, 0, 0, 0, 0, ZoneOffset.UTC);
 
     static StoryListParams of(int hours, LocalDate von, LocalDate bis, int minVoices, String q, String sort) {
-        return of(hours, von, bis, minVoices, q, sort, null);
+        return of(hours, von, bis, minVoices, q, sort, null, null);
     }
 
-    /** Wie oben, dazu Rubriken als Codes (z.B. «politik»); unbekannte fallen weg. */
+    /**
+     * Wie oben, dazu Lasche ({@code rubrik}: trend, alle oder eine Rubrik; leer = trend) und
+     * Region (Code, z.B. «ch»; unbekannt = alle). Im Datumsbereich gibt es keinen Trend: dort
+     * wird «Im Trend» zu «Alle».
+     */
     static StoryListParams of(int hours, LocalDate von, LocalDate bis, int minVoices, String q, String sort,
-            Collection<String> rubrik) {
+            String rubrik, String region) {
         if (von != null && bis != null && von.isAfter(bis)) {
             LocalDate tmp = von;
             von = bis;
@@ -49,15 +49,12 @@ record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, S
         if (range && order == StorySort.TREND) {
             order = StorySort.NEU; // Trend bezieht sich auf jetzt, nicht auf einen vergangenen Zeitraum
         }
-        Set<Rubric> rubriken = rubrik == null ? Set.of()
-                : rubrik.stream().map(Rubric::fromCode).flatMap(java.util.Optional::stream)
-                        .collect(Collectors.toCollection(() -> EnumSet.noneOf(Rubric.class)));
-        return new StoryListParams(h, von, bis, Math.max(minVoices, 1), query, order, rubriken);
-    }
-
-    /** Gewählte Rubriken als Codes, für das Formular. */
-    Set<String> rubrikCodes() {
-        return rubriken.stream().map(Rubric::code).collect(Collectors.toSet());
+        StoryTab tab = StoryTab.fromCode(rubrik);
+        if (range && tab.trend()) {
+            tab = StoryTab.ALLE;
+        }
+        return new StoryListParams(h, von, bis, Math.max(minVoices, 1), query, order, tab,
+                Region.fromCode(region).orElse(null));
     }
 
     boolean isRange() {
@@ -74,6 +71,7 @@ record StoryListParams(int hours, LocalDate von, LocalDate bis, int minVoices, S
             from = now.minusHours(hours);
             to = now;
         }
-        return new StoryFilter(from, to, minVoices, q, sort, LIMIT, rubriken);
+        return new StoryFilter(from, to, minVoices, q, sort, LIMIT,
+                tab.rubric() == null ? Set.of() : Set.of(tab.rubric()), region, tab.trend());
     }
 }

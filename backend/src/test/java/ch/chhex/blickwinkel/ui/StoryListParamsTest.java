@@ -73,15 +73,42 @@ class StoryListParamsTest {
     }
 
     @Test
-    void rubrikenAusCodesUnbekannteFallenWeg() {
-        var p = StoryListParams.of(6, null, null, 3, null, null, List.of("Politik", "wetter", "sport"));
-        assertEquals(java.util.Set.of(ch.chhex.blickwinkel.category.Rubric.POLITIK,
-                ch.chhex.blickwinkel.category.Rubric.SPORT), p.rubriken());
-        assertEquals(java.util.Set.of("politik", "sport"), p.rubrikCodes());
-        assertEquals(p.rubriken(), p.toFilter(NOW).rubrics());
-        assertEquals("politik,sport", p.toFilter(NOW).rubrics().stream()
-                .map(ch.chhex.blickwinkel.category.Rubric::code).sorted()
-                .collect(java.util.stream.Collectors.joining(",")));
-        assertTrue(StoryListParams.of(6, null, null, 3, null, null).rubriken().isEmpty());
+    void laschenUndRegion() {
+        var trend = StoryListParams.of(6, null, null, 3, null, null);
+        assertEquals(StoryTab.TREND, trend.tab());
+        assertTrue(trend.toFilter(NOW).trendOnly());
+        assertTrue(trend.toFilter(NOW).rubrics().isEmpty());
+
+        var politik = StoryListParams.of(6, null, null, 3, null, null, "Politik", "CH");
+        assertEquals(ch.chhex.blickwinkel.category.Rubric.POLITIK, politik.tab().rubric());
+        assertEquals(java.util.Set.of(ch.chhex.blickwinkel.category.Rubric.POLITIK), politik.toFilter(NOW).rubrics());
+        assertEquals(ch.chhex.blickwinkel.source.Region.SCHWEIZ, politik.toFilter(NOW).region());
+        assertTrue(!politik.toFilter(NOW).trendOnly());
+
+        assertEquals(StoryTab.ALLE, StoryListParams.of(6, null, null, 3, null, null, "alle", null).tab());
+        assertEquals(StoryTab.TREND, StoryListParams.of(6, null, null, 3, null, null, "wetter", "mars").tab());
+        assertEquals(null, StoryListParams.of(6, null, null, 3, null, null, "wetter", "mars").region());
+        // im Datumsbereich kein Trend: «Im Trend» wird «Alle»
+        var range = StoryListParams.of(6, NOW.toLocalDate(), null, 3, null, null, "trend", null);
+        assertEquals(StoryTab.ALLE, range.tab());
+        assertTrue(!range.toFilter(NOW).trendOnly());
+    }
+
+    @Test
+    void laschenReihenfolge() {
+        assertEquals(java.util.List.of("trend", "alle"),
+                StoryTab.all(false).stream().map(StoryTab::code).toList());
+        assertEquals(java.util.List.of("trend", "politik", "wirtschaft", "gesellschaft", "wissenschaft", "unglueck",
+                "sport", "kultur", "vermischtes", "alle"),
+                StoryTab.all(true).stream().map(StoryTab::code).toList());
+    }
+
+    @Test
+    void regionAusLand() {
+        assertEquals(ch.chhex.blickwinkel.source.Region.LATEINAMERIKA,
+                ch.chhex.blickwinkel.source.Region.of("do").orElseThrow());
+        assertEquals(ch.chhex.blickwinkel.source.Region.ASIEN,
+                ch.chhex.blickwinkel.source.Region.of("HK").orElseThrow());
+        assertTrue(ch.chhex.blickwinkel.source.Region.of("ZZ").isEmpty());
     }
 }
