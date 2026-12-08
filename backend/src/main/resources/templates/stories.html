@@ -25,6 +25,12 @@
                 <input type="radio" name="rubrik" th:value="${t.code}" th:checked="${t.code == tab.code}">
                 <span th:text="${t.trend ? '▲ ' + t.label : t.label}">Politik</span>
             </label>
+            <!-- «Mehr»: was nicht in die Zeile passt, verschiebt das Skript hierhin (Priority+).
+                 Ohne Skript bleibt es bei einer seitlich scrollbaren Zeile. -->
+            <details class="tabs-more" hidden>
+                <summary>Mehr ▾</summary>
+                <div class="tabs-menu"></div>
+            </details>
         </fieldset>
 
         <!-- Suche kommt aus der Navigation; hier nur mitgeführt, damit sie beim Filtern bleibt -->
@@ -168,11 +174,56 @@
         form.querySelector('.filter-summary').textContent = parts.join(' · ');
     }
 
+    // Laschen: so viele wie in die Zeile passen, der Rest unter «Mehr». «Im Trend» und die
+    // gewählte Lasche bleiben immer sichtbar; die Reihenfolge bleibt erhalten.
+    function blickwinkelTabs(bar) {
+        var more = bar.querySelector('.tabs-more');
+        var menu = more.querySelector('.tabs-menu');
+        var tabs = Array.prototype.slice.call(bar.querySelectorAll('label'));
+        tabs.forEach(function (t) { bar.insertBefore(t, more); });
+        more.open = false;
+        // passt alles ohne «Mehr»? Dann gar kein Menü
+        more.hidden = true;
+        var right = bar.getBoundingClientRect().right + 2;
+        if (tabs.length === 0 || tabs[tabs.length - 1].getBoundingClientRect().right <= right) {
+            return;
+        }
+        more.hidden = false;
+        // passt, solange «Mehr» (das letzte Element) nicht über den rechten Rand ragt
+        var overflows = function () {
+            return more.getBoundingClientRect().right > bar.getBoundingClientRect().right + 2;
+        };
+        for (var i = tabs.length - 1; i >= 0 && overflows(); i--) {
+            var t = tabs[i];
+            if (t.classList.contains('tab-trend') || t.querySelector('input').checked) {
+                continue;
+            }
+            menu.insertBefore(t, menu.firstChild);
+        }
+        more.hidden = menu.children.length === 0;
+    }
+
     document.addEventListener('DOMContentLoaded', function () {
         var form = document.querySelector('form.filters');
         if (form) {
             blickwinkelFilterSummary(form);
             form.addEventListener('change', function () { blickwinkelFilterSummary(form); });
+        }
+        var bar = document.querySelector('fieldset.tabs');
+        if (bar) {
+            bar.classList.add('prio');
+            var layout = function () { blickwinkelTabs(bar); };
+            layout();
+            var timer;
+            window.addEventListener('resize', function () { clearTimeout(timer); timer = setTimeout(layout, 100); });
+            bar.addEventListener('change', layout);
+            // Menü schliessen, wenn daneben geklickt wird
+            document.addEventListener('click', function (e) {
+                var more = bar.querySelector('.tabs-more');
+                if (more.open && !more.contains(e.target)) {
+                    more.open = false;
+                }
+            });
         }
     });
 
