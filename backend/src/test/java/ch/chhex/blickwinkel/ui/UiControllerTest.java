@@ -251,9 +251,14 @@ class UiControllerTest {
     @Test
     void leeresSuchergebnisNenntDenBegriff() throws Exception {
         when(stories.search(any())).thenReturn(List.of());
-        mvc.perform(get("/stories").param("q", "Fondue").header("HX-Request", "true"))
+        mvc.perform(get("/stories").param("rubrik", "alle").param("q", "Fondue").header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Keine Stories mit «Fondue» in diesem Zeitraum.")));
+        // in «Im Trend»: dieselbe Suche in allen Stories anbieten, nicht «wenig Bewegung»
+        mvc.perform(get("/stories").param("q", "Fondue").header("HX-Request", "true"))
+                .andExpect(content().string(containsString("Keine Stories mit «Fondue» im Trend.")))
+                .andExpect(content().string(containsString("href=\"/stories?rubrik=alle&amp;q=Fondue\"")))
+                .andExpect(content().string(not(containsString("Gerade wenig Bewegung"))));
     }
 
     @Test

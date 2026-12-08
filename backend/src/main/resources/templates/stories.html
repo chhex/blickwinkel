@@ -87,10 +87,15 @@
             12 Stories
         </p>
         <!-- «Im Trend» leer: ehrlich sagen statt auffüllen -->
-        <p th:if="${#lists.isEmpty(stories) and tab.trend}" class="muted">
+        <p th:if="${#lists.isEmpty(stories) and tab.trend and q == null}" class="muted">
             Gerade wenig Bewegung: keine Story mit mindestens zwei neuen Stimmen in den letzten
             <span th:text="${trendWindow}">3 h</span>.
             <a th:href="@{/stories(rubrik='alle')}">Alle Stories anzeigen</a>
+        </p>
+        <!-- Suche in «Im Trend» ohne Treffer: dieselbe Suche in allen Stories anbieten -->
+        <p th:if="${#lists.isEmpty(stories) and tab.trend and q != null}" class="muted">
+            <span th:text="'Keine Stories mit «' + ${q} + '» im Trend.'">Keine Stories mit «Fondue» im Trend.</span>
+            <a th:href="@{/stories(rubrik='alle', q=${q})}">In allen Stories suchen</a>
         </p>
         <p th:if="${#lists.isEmpty(stories) and !tab.trend}" class="muted"
            th:text="${q != null} ? 'Keine Stories mit «' + ${q} + '» in diesem Zeitraum.' : 'Keine Stories in diesem Zeitraum.'">
