@@ -550,7 +550,7 @@ form.filters fieldset.tabs::-webkit-scrollbar {
 form.filters fieldset.tabs label {
     flex: 0 0 auto;
     margin: 0;
-    padding: 0.45rem 0.5rem;
+    padding: 0.45rem 0.45rem;
     font-size: 0.95em;
     cursor: pointer;
     color: var(--pico-muted-color);
@@ -715,4 +715,63 @@ table.articles td.article {
     .nav-short {
         display: inline;
     }
+}
+
+/* Laschen mit «Mehr» (Priority+): eine Zeile ohne Scrollen, Überzähliges im Menü */
+form.filters fieldset.tabs.prio {
+    /* Fieldsets wachsen sonst mit ihrem Inhalt (min-inline-size: min-content) */
+    min-width: 0;
+    /* was nicht passt, läuft unsichtbar über und wird vom Skript ins Menü verschoben */
+    overflow-x: clip;
+    overflow-y: visible;
+    mask-image: none;
+    position: relative;
+}
+
+form.filters fieldset.tabs.prio > label {
+    flex-shrink: 0;
+}
+
+details.tabs-more {
+    flex: 0 0 auto;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    position: static;
+}
+
+details.tabs-more > summary {
+    padding: 0.45rem 0.5rem;
+    font-size: 0.95em;
+    color: var(--pico-muted-color);
+    cursor: pointer;
+    list-style: none;
+    white-space: nowrap;
+}
+
+details.tabs-more > summary::-webkit-details-marker {
+    display: none;
+}
+
+details.tabs-more > summary::after {
+    display: none;
+}
+
+details.tabs-more .tabs-menu {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 20;
+    min-width: 12rem;
+    padding: 0.25rem 0;
+    background: var(--pico-dropdown-background-color, var(--pico-background-color));
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: var(--pico-border-radius);
+    box-shadow: var(--pico-dropdown-box-shadow, 0 4px 12px rgba(0, 0, 0, 0.3));
+}
+
+details.tabs-more .tabs-menu label {
+    display: block;
+    padding: 0.45rem 1rem;
+    border-bottom: 0;
 }
