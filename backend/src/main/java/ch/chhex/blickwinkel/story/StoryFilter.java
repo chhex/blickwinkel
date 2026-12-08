@@ -6,6 +6,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import ch.chhex.blickwinkel.category.Rubric;
+import ch.chhex.blickwinkel.source.Region;
 
 /**
  * Filter der Story-Übersicht.
@@ -17,9 +18,11 @@ import ch.chhex.blickwinkel.category.Rubric;
  * @param sort       Sortierung
  * @param limit      Höchstzahl Stories
  * @param rubrics    nur Stories dieser Rubriken; leer = alle (auch nicht kategorisierte)
+ * @param region     nur Stories, an denen Quellen aus dieser Region beteiligt sind; null = alle
+ * @param trendOnly  nur Stories im Trend (mindestens {@link Trend#MIN_NEW_VOICES} neue Stimmen)
  */
 public record StoryFilter(OffsetDateTime from, OffsetDateTime to, int minVoices, String query,
-        StorySort sort, int limit, Set<Rubric> rubrics) {
+        StorySort sort, int limit, Set<Rubric> rubrics, Region region, boolean trendOnly) {
 
     public StoryFilter {
         if (from == null || to == null) {
@@ -30,10 +33,21 @@ public record StoryFilter(OffsetDateTime from, OffsetDateTime to, int minVoices,
         rubrics = rubrics == null || rubrics.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(rubrics));
     }
 
-    /** Ohne Rubrik-Filter. */
+    /** Ohne Region und Trend-Filter. */
+    public StoryFilter(OffsetDateTime from, OffsetDateTime to, int minVoices, String query, StorySort sort,
+            int limit, Set<Rubric> rubrics) {
+        this(from, to, minVoices, query, sort, limit, rubrics, null, false);
+    }
+
+    /** Ohne Rubrik-, Region- und Trend-Filter. */
     public StoryFilter(OffsetDateTime from, OffsetDateTime to, int minVoices, String query, StorySort sort,
             int limit) {
         this(from, to, minVoices, query, sort, limit, Set.of());
+    }
+
+    /** Für SQL: Länder der Region mit Komma getrennt, oder null ohne Filter. */
+    String regionCountries() {
+        return region == null ? null : region.countryList();
     }
 
     /** Für SQL: Codes mit Komma getrennt, oder null ohne Filter. */

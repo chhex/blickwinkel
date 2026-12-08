@@ -16,6 +16,17 @@
           hx-get="/stories" hx-target="#list" hx-swap="outerHTML"
           hx-trigger="change" hx-push-url="true">
 
+        <!--
+          Laschen: «Im Trend» (Startseite), eine pro Rubrik (nur wenn kategorisiert wird), «Alle».
+          Radio-Knöpfe im Formular, damit die übrigen Filter beim Wechsel erhalten bleiben.
+        -->
+        <fieldset class="tabs" aria-label="Rubrik">
+            <label th:each="t : ${tabs}" th:classappend="${t.trend} ? 'tab-trend'" th:title="${t.title()}">
+                <input type="radio" name="rubrik" th:value="${t.code}" th:checked="${t.code == tab.code}">
+                <span th:text="${t.trend ? '▲ ' + t.label : t.label}">Politik</span>
+            </label>
+        </fieldset>
+
         <input type="search" name="q" class="search" th:value="${q}"
                placeholder="Suche in Titeln und Teasern, z.B. «Armee Budget»" aria-label="Suche"
                hx-get="/stories" hx-include="closest form" hx-target="#list" hx-swap="outerHTML"
@@ -30,10 +41,10 @@
             </select>
         </label>
         <label>Von
-            <input type="date" name="von" th:value="${von}" hx-on:change="this.form.hours.value = '0'">
+            <input type="date" name="von" th:value="${von}" hx-on:change="this.form.hours.value = '0'; blickwinkelKeinTrend(this.form)">
         </label>
         <label>Bis
-            <input type="date" name="bis" th:value="${bis}" hx-on:change="this.form.hours.value = '0'">
+            <input type="date" name="bis" th:value="${bis}" hx-on:change="this.form.hours.value = '0'; blickwinkelKeinTrend(this.form)">
         </label>
         <!-- Stimmen: Quellen mit eigenem Artikel; Übernahmen (Agentur, Mantelteil) zählen nicht -->
         <label>Mindestens
@@ -41,6 +52,14 @@
                 <option th:each="m : ${ {1, 2, 3, 4} }" th:value="${m}"
                         th:text="${m == 1 ? '1 Stimme' : m + ' Stimmen'}"
                         th:selected="${m == minVoices}">2 Stimmen</option>
+            </select>
+        </label>
+        <!-- Region: Stories, an denen Quellen aus dieser Region beteiligt sind (mit allen Stimmen) -->
+        <label>Region
+            <select name="region">
+                <option value="" th:selected="${region == ''}">Alle</option>
+                <option th:each="r : ${regions}" th:value="${r.code()}" th:text="${r.label()}"
+                        th:selected="${r.code() == region}">Schweiz</option>
             </select>
         </label>
         <label>Sortierung
@@ -57,26 +76,28 @@
                         th:text="${#strings.toUpperCase(l)}" th:selected="${l == titel}">DE</option>
             </select>
         </label>
-        <!-- Rubriken: nur wenn kategorisiert wird. Angekreuzt heisst «nur diese»; nichts = alle,
-             auch noch nicht kategorisierte (z.B. Einzelmeldungen) -->
-        <fieldset class="rubrics" th:unless="${rubrics.isEmpty()}">
-            <legend>Rubrik</legend>
-            <label th:each="r : ${rubrics}">
-                <input type="checkbox" name="rubrik" th:value="${r.code()}"
-                       th:checked="${rubrikSelected.contains(r.code())}">
-                <span th:text="${r.label()}">Politik</span>
-            </label>
-        </fieldset>
     </form>
 
     <section id="list" th:fragment="list">
         <p class="muted count" th:unless="${#lists.isEmpty(stories)}"
            th:text="${#lists.size(stories) >= limit}
                     ? 'Die ersten ' + ${limit} + ' Stories. Filter eingrenzen für mehr.'
-                    : (${#lists.size(stories) == 1} ? '1 Story' : ${#lists.size(stories)} + ' Stories')">
+                    : (${#lists.size(stories) == 1} ? '1 Story' : ${#lists.size(stories)} + ' Stories')
+                      + (${tab.trend} ? ' im Trend' : '')">
             12 Stories
         </p>
-        <p th:if="${#lists.isEmpty(stories)}" class="muted"
+        <!-- «Im Trend» leer: ehrlich sagen statt auffüllen -->
+        <p th:if="${#lists.isEmpty(stories) and tab.trend and q == null}" class="muted">
+            Gerade wenig Bewegung: keine Story mit mindestens zwei neuen Stimmen in den letzten
+            <span th:text="${trendWindow}">3 h</span>.
+            <a th:href="@{/stories(rubrik='alle')}">Alle Stories anzeigen</a>
+        </p>
+        <!-- Suche in «Im Trend» ohne Treffer: dieselbe Suche in allen Stories anbieten -->
+        <p th:if="${#lists.isEmpty(stories) and tab.trend and q != null}" class="muted">
+            <span th:text="'Keine Stories mit «' + ${q} + '» im Trend.'">Keine Stories mit «Fondue» im Trend.</span>
+            <a th:href="@{/stories(rubrik='alle', q=${q})}">In allen Stories suchen</a>
+        </p>
+        <p th:if="${#lists.isEmpty(stories) and !tab.trend}" class="muted"
            th:text="${q != null} ? 'Keine Stories mit «' + ${q} + '» in diesem Zeitraum.' : 'Keine Stories in diesem Zeitraum.'">
             Keine Stories in diesem Zeitraum.
         </p>
@@ -112,5 +133,15 @@
         </article>
     </section>
 </main>
+<script>
+    // Datumsbereich gewählt: Trend gilt nur für «jetzt», also auf «Alle» wechseln
+    function blickwinkelKeinTrend(form) {
+        var trend = form.querySelector('input[name=rubrik][value=trend]');
+        var alle = form.querySelector('input[name=rubrik][value=alle]');
+        if (trend && trend.checked && alle) {
+            alle.checked = true;
+        }
+    }
+</script>
 </body>
 </html>

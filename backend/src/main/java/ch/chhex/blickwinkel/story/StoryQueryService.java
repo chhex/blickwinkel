@@ -152,6 +152,13 @@ public class StoryQueryService {
                   and st.first_seen_at <= :to
                   and (cast(:rubrics as text) is null
                        or cat.rubric = any(string_to_array(cast(:rubrics as text), ',')))
+                  -- Region: mindestens ein Artikel einer Quelle aus diesen Ländern
+                  and (cast(:countries as text) is null or exists (
+                        select 1
+                        from article a
+                        join source x on x.id = a.source_id
+                        where a.story_id = st.id
+                          and x.country = any(string_to_array(cast(:countries as text), ','))))
                   and (cast(:query as text) is null or exists (
                         select 1
                         from article a
@@ -166,6 +173,7 @@ public class StoryQueryService {
                 select *
                 from candidates
                 where voice_count >= :minVoices
+                  and (not cast(:trendOnly as boolean) or new_voices >= :minNewVoices)
                 order by {ORDER}
                 limit :limit
             )
@@ -314,6 +322,9 @@ public class StoryQueryService {
                 .param("trendWindow", Trend.WINDOW.toString())
                 .param("query", filter.likeQuery(), Types.VARCHAR)
                 .param("rubrics", filter.rubricCodes(), Types.VARCHAR)
+                .param("countries", filter.regionCountries(), Types.VARCHAR)
+                .param("trendOnly", filter.trendOnly())
+                .param("minNewVoices", Trend.MIN_NEW_VOICES)
                 .param("limit", clamp(filter.limit()))
                 .query((rs, n) -> new StorySummary(
                         rs.getLong("id"),

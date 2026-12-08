@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -250,9 +251,14 @@ class UiControllerTest {
     @Test
     void leeresSuchergebnisNenntDenBegriff() throws Exception {
         when(stories.search(any())).thenReturn(List.of());
-        mvc.perform(get("/stories").param("q", "Fondue").header("HX-Request", "true"))
+        mvc.perform(get("/stories").param("rubrik", "alle").param("q", "Fondue").header("HX-Request", "true"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Keine Stories mit «Fondue» in diesem Zeitraum.")));
+        // in «Im Trend»: dieselbe Suche in allen Stories anbieten, nicht «wenig Bewegung»
+        mvc.perform(get("/stories").param("q", "Fondue").header("HX-Request", "true"))
+                .andExpect(content().string(containsString("Keine Stories mit «Fondue» im Trend.")))
+                .andExpect(content().string(containsString("href=\"/stories?rubrik=alle&amp;q=Fondue\"")))
+                .andExpect(content().string(not(containsString("Gerade wenig Bewegung"))));
     }
 
     @Test
@@ -662,7 +668,7 @@ class UiControllerTest {
     }
 
     @Test
-    void rubrikFilterUndLabelWennKategorisiert() throws Exception {
+    void laschenProRubrikWennKategorisiert() throws Exception {
         when(stories.hasCategories()).thenReturn(true);
         when(stories.search(any())).thenReturn(List.of(
                 new StorySummary(505, "Bundesrat erhöht Armeebudget", 2, "de", T, T.plusHours(7), 4, 3, 2,
@@ -670,24 +676,64 @@ class UiControllerTest {
                         new ch.chhex.blickwinkel.category.StoryCategory(
                                 ch.chhex.blickwinkel.category.Rubric.POLITIK, true, "Attentat, Anteilnahme"))));
 
-        mvc.perform(get("/stories").param("rubrik", "politik", "unsinn"))
+        mvc.perform(get("/stories").param("rubrik", "politik"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("<legend>Rubrik</legend>")))
                 .andExpect(content().string(matchesRegex("(?s).*value=\"politik\"\\s+checked.*")))
-                .andExpect(content().string(containsString("Wissenschaft/Technik")))
+                .andExpect(content().string(containsString(">▲ Im Trend</span>")))
+                .andExpect(content().string(containsString("title=\"Wissenschaft/Technik\">")))
+                .andExpect(content().string(containsString(">Alle</span>")))
                 .andExpect(content().string(containsString("title=\"Attentat, Anteilnahme\">Politik</span>")))
                 .andExpect(content().string(containsString(">sensibel</span>")));
 
-        ArgumentCaptor<StoryFilter> filter = ArgumentCaptor.forClass(StoryFilter.class);
-        verify(stories).search(filter.capture());
-        assertEquals(java.util.Set.of(ch.chhex.blickwinkel.category.Rubric.POLITIK), filter.getValue().rubrics());
+        var f = captureFilter();
+        assertEquals(java.util.Set.of(ch.chhex.blickwinkel.category.Rubric.POLITIK), f.rubrics());
+        assertEquals(false, f.trendOnly());
     }
 
     @Test
-    void ohneRubrikenKeinRubrikFilter() throws Exception {
+    void startseiteZeigtNurTrendsOhneRubrikLaschenWennNichtKategorisiert() throws Exception {
         mvc.perform(get("/stories"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("<legend>Rubrik</legend>"))));
+                .andExpect(content().string(matchesRegex("(?s).*value=\"trend\"\\s+checked.*")))
+                .andExpect(content().string(containsString("value=\"alle\"")))
+                .andExpect(content().string(not(containsString("value=\"politik\""))))
+                .andExpect(content().string(containsString("1 Story im Trend")));
+        var f = captureFilter();
+        assertEquals(true, f.trendOnly());
+        assertTrue(f.rubrics().isEmpty());
+    }
+
+    @Test
+    void trendLeerSagtEsEhrlich() throws Exception {
+        when(stories.search(any())).thenReturn(List.of());
+        mvc.perform(get("/stories").header("HX-Request", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Gerade wenig Bewegung")))
+                .andExpect(content().string(containsString("href=\"/stories?rubrik=alle\"")));
+        mvc.perform(get("/stories").param("rubrik", "alle").header("HX-Request", "true"))
+                .andExpect(content().string(not(containsString("Gerade wenig Bewegung"))))
+                .andExpect(content().string(containsString("Keine Stories in diesem Zeitraum.")));
+        assertEquals(false, captureFilter().trendOnly());
+    }
+
+    @Test
+    void regionFilter() throws Exception {
+        mvc.perform(get("/stories").param("region", "latam"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<option value=\"latam\" selected=\"selected\">Lateinamerika</option>")));
+        assertEquals(ch.chhex.blickwinkel.source.Region.LATEINAMERIKA, captureFilter().region());
+
+        mvc.perform(get("/stories").param("region", "mars").header("HX-Request", "true")).andExpect(status().isOk());
+        assertNull(captureFilter().region());
+    }
+
+    @Test
+    void imDatumsbereichKeineTrendLasche() throws Exception {
+        mvc.perform(get("/stories").param("von", "2026-11-01"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("value=\"trend\""))))
+                .andExpect(content().string(matchesRegex("(?s).*value=\"alle\"\\s+checked.*")));
+        assertEquals(false, captureFilter().trendOnly());
     }
 
     @Test

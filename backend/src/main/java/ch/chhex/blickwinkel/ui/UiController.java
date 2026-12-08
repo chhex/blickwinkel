@@ -82,10 +82,11 @@ public class UiController {
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String titel,
-            @RequestParam(required = false) List<String> rubrik,
+            @RequestParam(required = false) String rubrik,
+            @RequestParam(required = false) String region,
             @RequestHeader(value = HX_REQUEST, required = false) String htmx,
             Model model) {
-        var p = StoryListParams.of(hours, von, bis, minVoices, q, sort, rubrik);
+        var p = StoryListParams.of(hours, von, bis, minVoices, q, sort, rubrik, region);
         var list = stories.search(p.toFilter(OffsetDateTime.now(ZoneOffset.UTC)));
         // Titel in einer Sprache: nur auf Wunsch (Parameter «titel»), sonst Original
         var titles = titleTranslations.translate(list.stream()
@@ -108,13 +109,15 @@ public class UiController {
         model.addAttribute("titles", titles);
         model.addAttribute("titel", titles.lang());
         model.addAttribute("catalog", catalog.snapshot());
-        model.addAttribute("rubrikSelected", p.rubrikCodes());
+        model.addAttribute("tab", p.tab());
+        model.addAttribute("region", p.region() == null ? "" : p.region().code());
         if (htmx != null) {
             return "stories :: list";
         }
-        // Rubrik-Filter nur, wenn es Rubriken gibt (Kategorisierer eingerichtet), oder einer gewählt ist
-        model.addAttribute("rubrics", stories.hasCategories() || !p.rubriken().isEmpty()
-                ? List.of(ch.chhex.blickwinkel.category.Rubric.values()) : List.of());
+        // Laschen pro Rubrik nur, wenn es Rubriken gibt (Kategorisierer eingerichtet) oder eine gewählt ist
+        model.addAttribute("tabs", StoryTab.all(stories.hasCategories() || p.tab().rubric() != null)
+                .stream().filter(t -> !(p.isRange() && t.trend())).toList());
+        model.addAttribute("regions", List.of(ch.chhex.blickwinkel.source.Region.values()));
         return "stories";
     }
 
