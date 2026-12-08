@@ -27,58 +27,71 @@
             </label>
         </fieldset>
 
-        <input type="search" name="q" class="search" th:value="${q}"
-               placeholder="Suche in Titeln und Teasern, z.B. «Armee Budget»" aria-label="Suche"
-               hx-get="/stories" hx-include="closest form" hx-target="#list" hx-swap="outerHTML"
-               hx-trigger="input changed delay:400ms, search" hx-push-url="true">
+        <!-- Suche kommt aus der Navigation; hier nur mitgeführt, damit sie beim Filtern bleibt -->
+        <input type="hidden" name="q" th:value="${q}">
 
-        <label>Zeitraum
-            <select name="hours" hx-on:change="this.form.von.value = ''; this.form.bis.value = ''">
-                <option th:each="h : ${ {6, 24, 48, 168} }" th:value="${h}"
-                        th:text="${h == 168 ? '7 Tage' : h + ' Stunden'}"
-                        th:selected="${h == hours}">24 Stunden</option>
-                <option value="0" th:selected="${hours == 0}">Datumsbereich</option>
-            </select>
-        </label>
-        <label>Von
-            <input type="date" name="von" th:value="${von}" hx-on:change="this.form.hours.value = '0'; blickwinkelKeinTrend(this.form)">
-        </label>
-        <label>Bis
-            <input type="date" name="bis" th:value="${bis}" hx-on:change="this.form.hours.value = '0'; blickwinkelKeinTrend(this.form)">
-        </label>
-        <!-- Stimmen: Quellen mit eigenem Artikel; Übernahmen (Agentur, Mantelteil) zählen nicht -->
-        <label>Mindestens
-            <select name="minStimmen">
-                <option th:each="m : ${ {1, 2, 3, 4} }" th:value="${m}"
-                        th:text="${m == 1 ? '1 Stimme' : m + ' Stimmen'}"
-                        th:selected="${m == minVoices}">2 Stimmen</option>
-            </select>
-        </label>
-        <!-- Region: Stories, an denen Quellen aus dieser Region beteiligt sind (mit allen Stimmen) -->
-        <label>Region
-            <select name="region">
-                <option value="" th:selected="${region == ''}">Alle</option>
-                <option th:each="r : ${regions}" th:value="${r.code()}" th:text="${r.label()}"
-                        th:selected="${r.code() == region}">Schweiz</option>
-            </select>
-        </label>
-        <label>Sortierung
-            <select name="sort">
-                <option th:each="o : ${sorts}" th:value="${o.code()}" th:text="${o.label()}"
-                        th:selected="${o.code() == sort}">Neueste zuerst</option>
-            </select>
-        </label>
-        <!-- Titel übersetzen: nur mit DeepL-Schlüssel; Original bleibt im Tooltip, die Suche läuft aufs Original -->
-        <label th:if="${translation.enabled}">Titel
-            <select name="titel">
-                <option value="" th:selected="${titel == null}">Original</option>
-                <option th:each="l : ${translation.targets}" th:value="${l}"
-                        th:text="${#strings.toUpperCase(l)}" th:selected="${l == titel}">DE</option>
-            </select>
-        </label>
+        <!--
+          Filter eingeklappt; die Zeile zeigt, was gerade gilt (per Skript nachgeführt), damit
+          niemand vergisst, dass gefiltert ist. Von/Bis nur bei «Datumsbereich» (CSS).
+        -->
+        <details class="filter-box">
+            <summary>Filter <small class="muted filter-summary">6 Stunden · ab 3 Stimmen</small></summary>
+            <div class="filter-fields">
+                <label>Zeitraum
+                    <select name="hours" hx-on:change="this.form.von.value = ''; this.form.bis.value = ''">
+                        <option th:each="h : ${ {6, 24, 48, 168} }" th:value="${h}"
+                                th:text="${h == 168 ? '7 Tage' : h + ' Stunden'}"
+                                th:selected="${h == hours}">24 Stunden</option>
+                        <option value="0" th:selected="${hours == 0}">Datumsbereich</option>
+                    </select>
+                </label>
+                <label class="date-range">Von
+                    <input type="date" name="von" th:value="${von}" hx-on:change="this.form.hours.value = '0'; blickwinkelKeinTrend(this.form)">
+                </label>
+                <label class="date-range">Bis
+                    <input type="date" name="bis" th:value="${bis}" hx-on:change="this.form.hours.value = '0'; blickwinkelKeinTrend(this.form)">
+                </label>
+                <!-- Stimmen: Quellen mit eigenem Artikel; Übernahmen (Agentur, Mantelteil) zählen nicht -->
+                <label>Mindestens
+                    <select name="minStimmen">
+                        <option th:each="m : ${ {1, 2, 3, 4} }" th:value="${m}"
+                                th:text="${m == 1 ? '1 Stimme' : m + ' Stimmen'}"
+                                th:selected="${m == minVoices}">2 Stimmen</option>
+                    </select>
+                </label>
+                <!-- Region: Stories, an denen Quellen aus dieser Region beteiligt sind (mit allen Stimmen) -->
+                <label>Region
+                    <select name="region">
+                        <option value="" th:selected="${region == ''}">Alle</option>
+                        <option th:each="r : ${regions}" th:value="${r.code()}" th:text="${r.label()}"
+                                th:selected="${r.code() == region}">Schweiz</option>
+                    </select>
+                </label>
+                <label>Sortierung
+                    <select name="sort">
+                        <option th:each="o : ${sorts}" th:value="${o.code()}" th:text="${o.label()}"
+                                th:selected="${o.code() == sort}">Neueste zuerst</option>
+                    </select>
+                </label>
+                <!-- Titel übersetzen: nur mit DeepL-Schlüssel; Original bleibt im Tooltip, die Suche läuft aufs Original -->
+                <label th:if="${translation.enabled}">Titel
+                    <select name="titel">
+                        <option value="" th:selected="${titel == null}">Original</option>
+                        <option th:each="l : ${translation.targets}" th:value="${l}"
+                                th:text="${#strings.toUpperCase(l)}" th:selected="${l == titel}">DE</option>
+                    </select>
+                </label>
+            </div>
+        </details>
     </form>
 
     <section id="list" th:fragment="list">
+        <!-- aktive Suche: sichtbar und mit einem Klick entfernbar -->
+        <p class="search-active" th:if="${q != null}">
+            Suche: <strong th:text="${q}">Armee Budget</strong>
+            <a href="#" class="secondary"
+               hx-on:click="event.preventDefault(); var f = document.querySelector('form.filters'); f.q.value = ''; document.querySelectorAll('.nav-search input[name=q]').forEach(function (i) { i.value = ''; }); htmx.trigger(f, 'change')">✕ entfernen</a>
+        </p>
         <p class="muted count" th:unless="${#lists.isEmpty(stories)}"
            th:text="${#lists.size(stories) >= limit}
                     ? 'Die ersten ' + ${limit} + ' Stories. Filter eingrenzen für mehr.'
@@ -134,6 +147,35 @@
     </section>
 </main>
 <script>
+    // Zusammenfassung der Filter in der eingeklappten Zeile, z.B. «24 Stunden · ab 3 Stimmen · Schweiz»
+    function blickwinkelFilterSummary(form) {
+        var text = function (name) {
+            var s = form.elements[name];
+            return s && s.selectedOptions && s.selectedOptions.length ? s.selectedOptions[0].text : '';
+        };
+        var parts = [];
+        if (form.hours.value === '0') {
+            parts.push((form.von.value || '…') + ' – ' + (form.bis.value || 'heute'));
+        } else {
+            parts.push(text('hours'));
+        }
+        parts.push('ab ' + text('minStimmen'));
+        parts.push(form.region.value ? text('region') : 'alle Regionen');
+        parts.push('sortiert: ' + text('sort'));
+        if (form.elements['titel'] && form.elements['titel'].value) {
+            parts.push('Titel ' + text('titel'));
+        }
+        form.querySelector('.filter-summary').textContent = parts.join(' · ');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        var form = document.querySelector('form.filters');
+        if (form) {
+            blickwinkelFilterSummary(form);
+            form.addEventListener('change', function () { blickwinkelFilterSummary(form); });
+        }
+    });
+
     // Datumsbereich gewählt: Trend gilt nur für «jetzt», also auf «Alle» wechseln
     function blickwinkelKeinTrend(form) {
         var trend = form.querySelector('input[name=rubrik][value=trend]');

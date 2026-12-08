@@ -16,8 +16,26 @@
     </ul>
     <ul>
         <li><a th:href="@{/stories}" th:aria-current="${active == 'stories'} ? 'page'">Stories</a></li>
-        <li><a th:href="@{/einzelmeldungen}" th:aria-current="${active == 'singletons'} ? 'page'">Einzelmeldungen</a></li>
+        <li><a th:href="@{/einzelmeldungen}" th:aria-current="${active == 'singletons'} ? 'page'"><span class="nav-long">Einzelmeldungen</span><span
+                class="nav-short" aria-hidden="true">Einzeln</span></a></li>
         <li><a th:href="@{/status}" th:aria-current="${active == 'status'} ? 'page'">Status</a></li>
+        <!--
+          Suche: aufklappbar, von jeder Seite aus. Sucht immer in allen Stories der letzten 7 Tage
+          (nicht nur «Im Trend»); auf der Übersicht steht die aktive Suche über der Liste.
+        -->
+        <li>
+            <details class="nav-search" th:open="${q != null}">
+                <summary aria-label="Suche" title="Suche in Titeln und Teasern"><svg viewBox="0 0 24 24" width="20" height="20"
+                        aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle
+                        cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg></summary>
+                <form th:action="@{/stories}" method="get" role="search">
+                    <input type="hidden" name="rubrik" value="alle">
+                    <input type="hidden" name="hours" value="168">
+                    <input type="search" name="q" th:value="${q}"
+                           placeholder="Suche, z.B. «Armee Budget»" aria-label="Suche in Titeln und Teasern">
+                </form>
+            </details>
+        </li>
     </ul>
 </nav>
 

@@ -38,30 +38,38 @@
                    or distribution.directional() > 0}"
           th:hx-get="@{/stories/{id}(id=${story.id})}" hx-target="#articles" hx-swap="outerHTML"
           hx-trigger="change" hx-push-url="true">
-        <fieldset th:if="${facets.quellen.size() > 1}">
-            <legend>Quelle</legend>
-            <label th:each="o : ${facets.quellen}">
-                <input type="checkbox" name="quelle" th:value="${o.code}"
-                       th:checked="${filter.quellen.contains(o.code)}">
-                <span th:text="${o.label}">NZZ</span> <small class="muted" th:text="${o.count}">2</small>
-            </label>
-        </fieldset>
-        <fieldset th:if="${facets.sprachen.size() > 1}">
-            <legend>Sprache</legend>
-            <label th:each="o : ${facets.sprachen}">
-                <input type="checkbox" name="sprache" th:value="${o.code}"
-                       th:checked="${filter.sprachen.contains(o.code)}">
-                <span th:text="${o.label}">DE</span> <small class="muted" th:text="${o.count}">3</small>
-            </label>
-        </fieldset>
-        <fieldset th:if="${facets.laender.size() > 1}">
-            <legend>Land</legend>
-            <label th:each="o : ${facets.laender}">
-                <input type="checkbox" name="land" th:value="${o.code}"
-                       th:checked="${filter.laender.contains(o.code)}">
-                <span th:text="${o.label}">CH</span> <small class="muted" th:text="${o.count}">3</small>
-            </label>
-        </fieldset>
+        <!-- eingeklappt; die Zeile «x von y Artikeln» über der Tabelle zeigt, dass gefiltert ist -->
+        <details class="filter-box"
+                 th:if="${facets.quellen.size() > 1 or facets.sprachen.size() > 1 or facets.laender.size() > 1}"
+                 th:open="${!filter.quellen.isEmpty() or !filter.sprachen.isEmpty() or !filter.laender.isEmpty()}">
+            <summary>Filter <small class="muted" th:text="${facets.names()}">Quelle, Sprache, Land</small></summary>
+            <div class="filter-fields">
+                <fieldset th:if="${facets.quellen.size() > 1}">
+                    <legend>Quelle</legend>
+                    <label th:each="o : ${facets.quellen}">
+                        <input type="checkbox" name="quelle" th:value="${o.code}"
+                               th:checked="${filter.quellen.contains(o.code)}">
+                        <span th:text="${o.label}">NZZ</span> <small class="muted" th:text="${o.count}">2</small>
+                    </label>
+                </fieldset>
+                <fieldset th:if="${facets.sprachen.size() > 1}">
+                    <legend>Sprache</legend>
+                    <label th:each="o : ${facets.sprachen}">
+                        <input type="checkbox" name="sprache" th:value="${o.code}"
+                               th:checked="${filter.sprachen.contains(o.code)}">
+                        <span th:text="${o.label}">DE</span> <small class="muted" th:text="${o.count}">3</small>
+                    </label>
+                </fieldset>
+                <fieldset th:if="${facets.laender.size() > 1}">
+                    <legend>Land</legend>
+                    <label th:each="o : ${facets.laender}">
+                        <input type="checkbox" name="land" th:value="${o.code}"
+                               th:checked="${filter.laender.contains(o.code)}">
+                        <span th:text="${o.label}">CH</span> <small class="muted" th:text="${o.count}">3</small>
+                    </label>
+                </fieldset>
+            </div>
+        </details>
         <!-- gesetzt per Klick auf den Verteilungsbalken; leer = deaktiviert, damit es nicht in der URL steht -->
         <input type="hidden" name="richtung" th:value="${filter.richtungCode()}"
                th:disabled="${filter.richtung == null}">
@@ -77,15 +85,7 @@
         <p th:if="${articles.isEmpty()}" class="muted">Keine Artikel für diese Auswahl.</p>
 
         <div class="overflow-auto" th:unless="${articles.isEmpty()}">
-            <table class="grouped">
-                <thead>
-                <tr>
-                    <th>Zeit</th>
-                    <th>Quelle</th>
-                    <th>Schlagzeile</th>
-                    <th title="Ähnlichkeit zum Mittelpunkt der Story beim Zuordnen. 1.00 = Gründer der Story">Ähnl.</th>
-                </tr>
-                </thead>
+            <table class="grouped articles">
                 <!--
                   Eine Gruppe pro Quelle, an der Stelle ihres ersten Artikels. Weitere Artikel derselben
                   Quelle sind eingeklappt (CSS: tbody.open zeigt tr.more). Bei den weiteren Zeilen steht
@@ -94,8 +94,7 @@
                 <tbody th:each="g : ${groups}" class="group">
                 <tr th:replace="~{fragments/article-row :: row(${g.first}, false)}"></tr>
                 <tr class="toggle" th:unless="${g.more.isEmpty()}">
-                    <td></td>
-                    <td colspan="3">
+                    <td>
                         <a href="#" class="toggle-more"
                            hx-on:click="event.preventDefault(); this.closest('tbody').classList.toggle('open')">
                             <span class="when-closed"

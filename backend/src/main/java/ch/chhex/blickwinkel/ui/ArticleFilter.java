@@ -33,6 +33,21 @@ public record ArticleFilter(Set<String> quellen, Set<String> sprachen, Set<Strin
 
     /** Was in einer Story vorkommt. Ein Merkmal mit nur einer Ausprägung bietet das UI nicht an. */
     public record Facets(List<Option> quellen, List<Option> sprachen, List<Option> laender) {
+
+        /** Welche Merkmale wählbar sind, z.B. «Quelle, Sprache»; für die eingeklappte Filterzeile. */
+        public String names() {
+            List<String> n = new java.util.ArrayList<>();
+            if (quellen.size() > 1) {
+                n.add("Quelle");
+            }
+            if (sprachen.size() > 1) {
+                n.add("Sprache");
+            }
+            if (laender.size() > 1) {
+                n.add("Land");
+            }
+            return String.join(", ", n);
+        }
     }
 
     public ArticleFilter {
