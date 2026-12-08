@@ -311,8 +311,10 @@ class UiControllerTest {
                 .andExpect(content().string(containsString("name=\"land\" value=\"GB\"")))
                 .andExpect(content().string(containsString(">zuerst<")))
                 .andExpect(content().string(containsString("class=\"badge land\"")))
-                // Datum und Uhrzeit untereinander
-                .andExpect(content().string(containsString(">01.11.</small><br>")))
+                // Zeit und Quelle in einer Zeile über der Schlagzeile; Ähnlichkeit nur im Tooltip
+                .andExpect(content().string(containsString(">01.11.</small>")))
+                .andExpect(content().string(containsString("title=\"Ähnlichkeit zum Mittelpunkt der Story: ")))
+                .andExpect(content().string(not(containsString(">Ähnl.<"))))
                 .andExpect(content().string(containsString(">16:33<")))
                 // SRF: Finanzierung als eigene Zeile
                 .andExpect(content().string(containsString(">öffentlich finanziert<")))
@@ -757,5 +759,35 @@ class UiControllerTest {
         mvc.perform(get("/stories/505"))
                 .andExpect(content().string(containsString("lang-score")))
                 .andExpect(content().string(not(containsString("Sprachanalyse bei"))));
+    }
+
+    @Test
+    void sucheInDerNavigationUeberAlleStories() throws Exception {
+        // von jeder Seite: Lupe mit Suchfeld, sucht in allen Stories der letzten 7 Tage
+        mvc.perform(get("/status"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("class=\"nav-search\"")))
+                .andExpect(content().string(containsString("<input type=\"hidden\" name=\"rubrik\" value=\"alle\">")))
+                .andExpect(content().string(containsString("<input type=\"hidden\" name=\"hours\" value=\"168\">")));
+        // aktive Suche: über der Liste, entfernbar; Lupe aufgeklappt mit dem Begriff
+        mvc.perform(get("/stories").param("rubrik", "alle").param("q", "Armee"))
+                .andExpect(content().string(containsString("Suche: <strong>Armee</strong>")))
+                .andExpect(content().string(containsString("✕ entfernen")))
+                .andExpect(content().string(matchesRegex("(?s).*class=\"nav-search\"\\s+open.*")));
+        mvc.perform(get("/stories"))
+                .andExpect(content().string(not(containsString("Suche: <strong>"))));
+    }
+
+    @Test
+    void filterEingeklapptMitDatumsbereichNurBeiBedarf() throws Exception {
+        mvc.perform(get("/stories"))
+                .andExpect(content().string(containsString("<details class=\"filter-box\">")))
+                .andExpect(content().string(containsString("<label class=\"date-range\">Von")));
+        // Detail: Filter eingeklappt mit den wählbaren Merkmalen; offen, wenn einer gesetzt ist
+        mvc.perform(get("/stories/505"))
+                .andExpect(content().string(matchesRegex("(?s).*<details class=\"filter-box\"\\s*>.*")))
+                .andExpect(content().string(containsString(">Quelle, Sprache, Land</small>")));
+        mvc.perform(get("/stories/505").param("quelle", "srf"))
+                .andExpect(content().string(matchesRegex("(?s).*<details class=\"filter-box\"\\s+open.*")));
     }
 }
